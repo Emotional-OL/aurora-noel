@@ -417,12 +417,18 @@
   }
   @supports ((-webkit-background-clip:text) or (background-clip:text)){
     .hero-title em{
-      background:linear-gradient(176deg,#fff6e2 8%,#f0d8ab 56%,#c9a874 100%);
+      background:linear-gradient(176deg,#fff6e2 8%,#f0d8ab 42%,#fff0ce 56%,#c9a874 100%);
+      background-size:240% 100%;
       -webkit-background-clip:text;
       background-clip:text;
       -webkit-text-fill-color:transparent;
       color:var(--gold-bright);
+      animation:titleSheen 9s ease-in-out infinite;
     }
+  }
+  @keyframes titleSheen{
+    0%,100%{background-position:0% 50%}
+    50%{background-position:100% 50%}
   }
   .lede{
     max-width:31em;
@@ -1003,6 +1009,193 @@
     text-align:center;
   }
 
+  /* ————— wish reply dialog ————— */
+  .wish-dialog{
+    position:fixed;
+    inset:0;
+    width:100%;
+    max-width:none;
+    height:100%;
+    max-height:none;
+    margin:0;
+    padding:clamp(14px,4vw,34px);
+    border:0;
+    background:transparent;
+    color:var(--paper);
+    overflow:auto;
+    overscroll-behavior:contain;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(228,211,174,.18) transparent;
+  }
+  .wish-dialog[open]{
+    display:grid;
+    place-items:center;
+  }
+  .wish-dialog::backdrop{
+    background:
+      radial-gradient(72% 58% at 50% 38%,rgba(19,53,55,.42),transparent 64%),
+      radial-gradient(95% 85% at 50% 50%,rgba(1,4,8,.55),rgba(1,4,8,.9));
+    -webkit-backdrop-filter:blur(8px) saturate(.78);
+    backdrop-filter:blur(8px) saturate(.78);
+    animation:wishVeilIn .62s ease both;
+  }
+  @keyframes wishVeilIn{from{opacity:0}to{opacity:1}}
+  .wish-panel{
+    position:relative;
+    width:min(540px,100%);
+    max-height:calc(100svh - 28px);
+    overflow:auto;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(228,211,174,.18) transparent;
+    padding:clamp(34px,5.6vh,54px) clamp(24px,4.6vw,52px) clamp(25px,3.6vh,38px);
+    border:1px solid rgba(230,211,174,.24);
+    border-radius:2px;
+    background:
+      radial-gradient(105% 80% at 50% -8%,rgba(81,158,151,.16),transparent 56%),
+      radial-gradient(75% 65% at 100% 108%,rgba(89,74,141,.12),transparent 60%),
+      linear-gradient(157deg,rgba(10,23,30,.988),rgba(2,8,13,.997));
+    box-shadow:
+      0 40px 120px -28px rgba(0,0,0,.92),
+      0 0 90px rgba(60,135,128,.07),
+      inset 0 1px 0 rgba(255,255,255,.055);
+    text-align:center;
+    opacity:0;
+    transform:translateY(14px) scale(.986);
+    animation:wishPanelIn .72s var(--ease-out) .05s forwards;
+  }
+  @keyframes wishPanelIn{to{opacity:1;transform:none}}
+  .wish-panel::before{
+    content:"";
+    position:absolute;
+    inset:11px;
+    border:1px solid rgba(230,211,174,.085);
+    pointer-events:none;
+  }
+  .wish-panel::after{
+    content:"";
+    position:absolute;
+    top:0;
+    left:50%;
+    width:1px;
+    height:26px;
+    background:linear-gradient(180deg,rgba(239,214,170,.56),rgba(239,214,170,0));
+    transform:translateX(-50%);
+    pointer-events:none;
+  }
+  .wish-close{
+    position:absolute;
+    top:14px;
+    right:14px;
+    z-index:2;
+  }
+  .wish-sigil{
+    display:block;
+    width:82px;
+    height:82px;
+    margin:0 auto 16px;
+    overflow:visible;
+    filter:drop-shadow(0 0 11px rgba(240,215,168,.26));
+  }
+  .wish-sigil__ring{
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:wishOrbit 18s linear infinite;
+  }
+  .wish-sigil__star{
+    transform-box:fill-box;
+    transform-origin:center;
+    animation:wishStar 4.8s ease-in-out infinite;
+  }
+  @keyframes wishOrbit{to{transform:rotate(360deg)}}
+  @keyframes wishStar{0%,100%{transform:scale(.97);opacity:.9}50%{transform:scale(1.035);opacity:1}}
+  .wish-kicker{
+    margin:0 0 11px;
+    color:rgba(230,207,162,.62);
+    font-family:var(--sans);
+    font-size:8px;
+    font-weight:400;
+    line-height:1.6;
+    letter-spacing:.28em;
+    white-space:nowrap;
+  }
+  .wish-kicker span{color:rgba(246,224,183,.9)}
+  .wish-title{
+    margin:0;
+    color:rgba(249,245,235,.98);
+    font-family:var(--serif-zh);
+    font-size:clamp(27px,3vw,35px);
+    font-weight:400;
+    line-height:1.42;
+    letter-spacing:.035em;
+    text-wrap:balance;
+  }
+  .wish-message{
+    max-width:31em;
+    margin:17px auto 0;
+    color:rgba(226,238,234,.82);
+    font-family:var(--serif-zh);
+    font-size:clamp(15px,1.35vw,17px);
+    font-weight:400;
+    line-height:2;
+    letter-spacing:.055em;
+    text-wrap:pretty;
+  }
+  .wish-rule{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin:23px auto 0;
+    width:118px;
+  }
+  .wish-rule::before,.wish-rule::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:linear-gradient(90deg,rgba(230,207,162,0),rgba(230,207,162,.42));
+  }
+  .wish-rule::after{background:linear-gradient(90deg,rgba(230,207,162,.42),rgba(230,207,162,0))}
+  .wish-rule i{
+    width:3px;
+    height:3px;
+    flex:none;
+    transform:rotate(45deg);
+    background:rgba(239,215,173,.72);
+    box-shadow:0 0 8px rgba(239,215,173,.3);
+  }
+  .wish-whisper{
+    margin:12px 0 0;
+    color:rgba(197,218,219,.33);
+    font-family:var(--sans);
+    font-size:6.8px;
+    line-height:1.5;
+    letter-spacing:.3em;
+  }
+  .wish-accept{
+    width:min(230px,100%);
+    min-height:48px;
+    margin-top:23px;
+    padding:0 22px;
+  }
+  .wish-accept .btn__arrow{font-size:13px}
+
+  @media (max-width:640px){
+    .wish-dialog{padding:12px}
+    .wish-panel{
+      width:100%;
+      max-height:calc(100dvh - 24px);
+      padding:31px 21px calc(env(safe-area-inset-bottom) + 25px);
+    }
+    .wish-sigil{width:66px;height:66px;margin-bottom:13px}
+    .wish-close{top:9px;right:9px}
+    .wish-kicker{font-size:7.2px;letter-spacing:.22em}
+    .wish-title{font-size:24px;line-height:1.45}
+    .wish-message{margin-top:14px;font-size:14.5px;line-height:1.92;letter-spacing:.045em}
+    .wish-rule{margin-top:19px}
+    .wish-whisper{letter-spacing:.22em}
+    .wish-accept{width:100%;margin-top:19px}
+  }
+
   .no-js-message{
     position:fixed;
     inset:0;
@@ -1259,6 +1452,9 @@
     .star-hit{transition-duration:.01ms!important;transition-delay:0ms!important}
     .control.is-on .equalizer i{animation:none;transform:scaleY(.72)}
     .card-panel,.card-dialog::backdrop{animation-duration:.01ms!important;animation-delay:0ms!important}
+    .wish-panel{opacity:1;transform:none;animation:none}
+    .wish-dialog::backdrop{animation:none}
+    .wish-sigil__ring,.wish-sigil__star,.hero-title em{animation:none}
     .btn:hover,.icon-close:hover{transform:none}
     .toast{transition-duration:.01ms!important}
     *{scroll-behavior:auto!important}
@@ -1266,6 +1462,7 @@
 
   @media (forced-colors:active){
     .control,.btn,.mini-action,.icon-close{border:1px solid ButtonText}
+    .wish-panel,.wish-panel::before{border:1px solid CanvasText}
     .field{border-bottom-color:CanvasText}
     .grain,.atmosphere{display:none}
   }
@@ -1457,6 +1654,48 @@
     </div>
   </dialog>
 
+  <dialog class="wish-dialog" id="wishDialog" aria-labelledby="wishTitle" aria-describedby="wishMessage">
+    <div class="wish-panel">
+      <button class="icon-close wish-close" id="closeWish" type="button" aria-label="收起这份祝福">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M5.8 5.8l12.4 12.4M18.2 5.8 5.8 18.2"/>
+        </svg>
+      </button>
+
+      <svg class="wish-sigil" viewBox="0 0 80 80" aria-hidden="true">
+        <defs>
+          <radialGradient id="wishStarGradient" cx="48%" cy="42%" r="62%">
+            <stop offset="0" stop-color="#fffaf0"/>
+            <stop offset=".36" stop-color="#f4dcaa"/>
+            <stop offset=".76" stop-color="#d2a566"/>
+            <stop offset="1" stop-color="#9c6e36"/>
+          </radialGradient>
+        </defs>
+        <circle class="wish-sigil__ring" cx="40" cy="40" r="32" fill="none" stroke="rgba(231,211,173,.3)" stroke-width=".65" stroke-dasharray="2 7"/>
+        <circle cx="40" cy="40" r="37" fill="none" stroke="rgba(105,174,168,.14)" stroke-width=".55"/>
+        <path d="M40 1v9M40 70v9M1 40h9M70 40h9" stroke="rgba(235,216,179,.38)" stroke-width=".55"/>
+        <g class="wish-sigil__star">
+          <path d="M40 6C42.3 25.4 54.6 37.7 74 40 54.6 42.3 42.3 54.6 40 74 37.7 54.6 25.4 42.3 6 40 25.4 37.7 37.7 25.4 40 6Z" fill="url(#wishStarGradient)"/>
+          <path d="M40 17C41.5 30.8 49.2 38.5 63 40 49.2 41.5 41.5 49.2 40 63 38.5 49.2 30.8 41.5 17 40 30.8 38.5 38.5 30.8 40 17Z" fill="none" stroke="rgba(255,247,226,.42)" stroke-width=".55"/>
+        </g>
+        <circle cx="64.5" cy="21" r="1.2" fill="rgba(226,244,238,.7)"/>
+        <circle cx="17" cy="61" r=".9" fill="rgba(240,214,167,.72)"/>
+      </svg>
+
+      <p class="wish-kicker"><span id="wishCounter">WISH 01</span> · A STAR, KEPT FOR YOU</p>
+      <h2 class="wish-title" id="wishTitle">愿望已被星光收下</h2>
+      <p class="wish-message" id="wishMessage">愿你所盼，皆有回音；愿你所行，皆有星光照路。</p>
+
+      <div class="wish-rule" aria-hidden="true"><i></i></div>
+      <p class="wish-whisper">AURORA NOËL · MMXXVI</p>
+
+      <button class="btn btn--primary wish-accept" id="acceptWish" type="button">
+        <span>收下这份祝福</span>
+        <span class="btn__arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </dialog>
+
   <noscript>
     <div class="no-js-message">
       <div class="no-js-message__inner">
@@ -1553,6 +1792,12 @@
     gold: i % 5 === 0
   }));
 
+  const INTRO_COMETS = [
+    { delay: 0.68, duration: 1.05, x0: 0.94, y0: 0.08, dx: -0.62, dy: 0.17, length: 0.18, width: 1.2 },
+    { delay: 1.72, duration: 0.92, x0: 0.17, y0: 0.07, dx: 0.58, dy: 0.2, length: 0.15, width: 0.95 },
+    { delay: 2.42, duration: 1.0, x0: 0.82, y0: 0.06, dx: -0.5, dy: 0.23, length: 0.13, width: 0.8 }
+  ];
+
   const dom = {
     page: $('#page'),
     scene: $('#scene'),
@@ -1590,7 +1835,13 @@
     saveJpg: $('#saveJpg'),
     copyLink: $('#copyLink'),
     cardStatus: $('#cardStatus'),
-    cardCanvas: $('#cardCanvas')
+    cardCanvas: $('#cardCanvas'),
+    wishDialog: $('#wishDialog'),
+    wishCounter: $('#wishCounter'),
+    wishTitle: $('#wishTitle'),
+    wishMessage: $('#wishMessage'),
+    closeWish: $('#closeWish'),
+    acceptWish: $('#acceptWish')
   };
 
   const sceneCtx = dom.scene.getContext('2d', { alpha: false, desynchronized: true });
@@ -1639,6 +1890,9 @@
     treeField: { x: 0, y: 0, targetX: 0, targetY: 0, strength: 0, target: 0, motion: 0, lastMote: 0, radius: 120 },
     treeMotes: [],
     treePulse: null,
+    wishOpen: false,
+    wishPending: false,
+    wishReturnFocus: null,
     meteors: [],
     nextMeteorAt: 12,
     burstParticles: [],
@@ -3090,6 +3344,24 @@
       ctx.globalAlpha = 0.9;
       ctx.drawImage(Assets.dots.frost, lastVisible.x - 5, lastVisible.y - 5, 10, 10);
       ctx.drawImage(Assets.sparks.gold, lastVisible.x - 18, lastVisible.y - 18, 36, 36);
+
+      /* The writing point is itself a small constellation. */
+      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = 'rgba(244,228,196,.82)';
+      ctx.lineWidth = 0.65;
+      ctx.beginPath();
+      ctx.arc(lastVisible.x, lastVisible.y, 20 + pulse * 4, S.clock * 0.9, S.clock * 0.9 + TAU * 0.63);
+      ctx.stroke();
+      for (let k = 0; k < 7; k++) {
+        const angle = S.clock * 1.8 + k * TAU / 7;
+        const orbit = 15 + Math.sin(S.clock * 2.2 + k) * 6;
+        const ox = lastVisible.x + Math.cos(angle) * orbit;
+        const oy = lastVisible.y + Math.sin(angle) * orbit * 0.66;
+        const dot = k % 3 === 0 ? Assets.dots.gold : Assets.dots.frost;
+        const dotSize = k % 3 === 0 ? 3 : 2;
+        ctx.globalAlpha = 0.46 + 0.24 * Math.sin(S.clock * 2.5 + k);
+        ctx.drawImage(dot, ox - dotSize, oy - dotSize, dotSize * 2, dotSize * 2);
+      }
     }
 
     if (!introActive) {
@@ -3450,7 +3722,7 @@
 
   function triggerWish(options) {
     const config = options || {};
-    if (!S.ready) return false;
+    if (!S.ready || S.modalOpen || S.wishOpen || S.wishPending) return false;
     if (S.clock - S.lastWish < 0.72) return false;
     S.lastWish = S.clock;
 
@@ -3505,13 +3777,7 @@
     }
 
     const blessing = nextBlessing();
-    showToast({
-      kicker: 'A WISH, KEPT IN LIGHT',
-      title: blessing.title,
-      message: blessing.message,
-      duration: 8200,
-      kind: 'wish'
-    });
+    queueWishDialog(blessing, S.wishCount, source);
 
     if (AudioEngine.on) AudioEngine.playWishChime();
 
@@ -3629,6 +3895,28 @@
       ctx.drawImage(Assets.star, cx - L.starSize * 0.85, cy - L.starSize * 0.85, L.starSize * 1.7, L.starSize * 1.7);
     }
 
+    for (let i = 0; i < INTRO_COMETS.length; i++) {
+      const comet = INTRO_COMETS[i];
+      const p = (t - comet.delay) / comet.duration;
+      if (p <= 0 || p >= 1) continue;
+      const eased = easeInOutCubic(p);
+      const x = L.w * (comet.x0 + comet.dx * eased);
+      const y = L.h * (comet.y0 + comet.dy * eased);
+      const angle = Math.atan2(comet.dy * L.h, comet.dx * L.w);
+      const fade = Math.sin(p * Math.PI);
+      const length = L.w * comet.length * (0.72 + fade * 0.3);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = fade * 0.62;
+      ctx.drawImage(Assets.meteor, -length, -7 * comet.width, length, 14 * comet.width);
+      ctx.globalAlpha = fade * 0.9;
+      ctx.drawImage(Assets.dots.frost, -3.6, -3.6, 7.2, 7.2);
+      ctx.globalAlpha = fade * 0.44;
+      ctx.drawImage(Assets.sparks.frost, -15, -15, 30, 30);
+      ctx.restore();
+    }
+
     if (dustFade > 0.01) {
       for (let i = 0; i < INTRO_MOTES.length; i++) {
         const mote = INTRO_MOTES[i];
@@ -3690,6 +3978,19 @@
       ctx.globalAlpha = peak * 0.16;
       const bloom = L.starSize * 1.55;
       ctx.drawImage(Assets.star, cx - bloom * 0.5, cy - bloom * 0.5, bloom, bloom);
+
+      ctx.strokeStyle = 'rgba(255,245,223,.94)';
+      ctx.lineWidth = 0.8;
+      const rayStart = L.starSize * 0.14;
+      for (let i = 0; i < 12; i++) {
+        const angle = i * TAU / 12 + 0.1;
+        const rayLength = L.baseR * (0.34 + (i % 4) * 0.11);
+        ctx.globalAlpha = peak * (i % 2 === 0 ? 0.16 : 0.1);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * rayStart, cy + Math.sin(angle) * rayStart);
+        ctx.lineTo(cx + Math.cos(angle) * (rayStart + rayLength), cy + Math.sin(angle) * (rayStart + rayLength));
+        ctx.stroke();
+      }
     }
 
     ctx.globalAlpha = 1;
@@ -3742,7 +4043,14 @@
     S.rotation = S.clock * 0.038 + S.pointer.x * 0.115 + Math.sin(S.clock * 0.075) * 0.017 + S.treeSpin;
 
     const grow = introGrow();
-    sceneCtx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
+    let camera = 1;
+    if (!S.reduced && S.clock < 3.2) {
+      const cameraProgress = clamp((S.clock - 0.08) / 3.0, 0, 1);
+      camera = 1.045 - 0.045 * easeOutCubic(cameraProgress);
+    }
+    const cameraX = L.w * 0.62 * (1 - camera);
+    const cameraY = L.h * 0.4 * (1 - camera);
+    sceneCtx.setTransform(S.dpr * camera, 0, 0, S.dpr * camera, S.dpr * cameraX, S.dpr * cameraY);
     sceneCtx.globalAlpha = 1;
     sceneCtx.globalCompositeOperation = 'source-over';
     sceneCtx.fillStyle = '#02060D';
@@ -4635,7 +4943,7 @@
   }
 
   function openCardDialog() {
-    if (S.modalOpen) return;
+    if (S.modalOpen || S.wishOpen || S.wishPending) return;
     S.modalOpen = true;
     S.perfFrames = 0;
     S.perfTime = 0;
@@ -4695,6 +5003,7 @@
 
   let toastTimer = 0;
   let resizeTimer = 0;
+  let wishDialogTimer = 0;
 
   function showToast(options) {
     const config = options || {};
@@ -4711,6 +5020,79 @@
   function hideToast() {
     window.clearTimeout(toastTimer);
     dom.toast.classList.remove('is-visible');
+  }
+
+  function queueWishDialog(blessing, wishNumber, source) {
+    window.clearTimeout(wishDialogTimer);
+    S.wishPending = true;
+    const active = document.activeElement;
+    S.wishReturnFocus = source === 'tree'
+      ? dom.wishBtn
+      : (active && active !== document.body && typeof active.focus === 'function' ? active : dom.wishBtn);
+    const delay = S.reduced ? 0 : 460;
+    wishDialogTimer = window.setTimeout(() => {
+      wishDialogTimer = 0;
+      if (!S.wishPending) return;
+      openWishDialog(blessing, wishNumber);
+    }, delay);
+  }
+
+  function openWishDialog(blessing, wishNumber) {
+    if (!dom.wishDialog || S.wishOpen || S.modalOpen || !S.ready) {
+      S.wishPending = false;
+      return;
+    }
+    S.wishPending = false;
+    S.wishOpen = true;
+    S.perfFrames = 0;
+    S.perfTime = 0;
+    cancelTreeInteraction();
+    hideToast();
+    dom.wishCounter.textContent = 'WISH ' + String(wishNumber).padStart(2, '0');
+    dom.wishTitle.textContent = blessing.title;
+    dom.wishMessage.textContent = blessing.message;
+    try {
+      if (typeof dom.wishDialog.showModal === 'function') dom.wishDialog.showModal();
+      else dom.wishDialog.setAttribute('open', '');
+    } catch (error) {
+      dom.wishDialog.setAttribute('open', '');
+    }
+    document.body.classList.add('modal-open');
+    window.setTimeout(() => {
+      if (dom.wishDialog.open && dom.acceptWish) dom.acceptWish.focus({ preventScroll: true });
+    }, 90);
+  }
+
+  function closeWishDialog() {
+    if (!dom.wishDialog) return;
+    if (dom.wishDialog.open) {
+      if (typeof dom.wishDialog.close === 'function') dom.wishDialog.close();
+      else {
+        dom.wishDialog.removeAttribute('open');
+        handleWishDialogClosed();
+      }
+    } else {
+      handleWishDialogClosed();
+    }
+  }
+
+  function handleWishDialogClosed() {
+    const wasOpen = S.wishOpen;
+    S.wishOpen = false;
+    S.wishPending = false;
+    window.clearTimeout(wishDialogTimer);
+    wishDialogTimer = 0;
+    if (!dom.cardDialog.open) document.body.classList.remove('modal-open');
+    if (!wasOpen) return;
+    const target = S.wishReturnFocus;
+    S.wishReturnFocus = null;
+    window.setTimeout(() => {
+      if (target && target.isConnected && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      } else if (dom.wishBtn) {
+        dom.wishBtn.focus({ preventScroll: true });
+      }
+    }, 50);
   }
 
   function markReady() {
@@ -5154,7 +5536,7 @@
     updateWishFx(dt);
     Background.update(S.clock);
 
-    if (S.clock > 5.0 && !S.reduced && !S.modalOpen && rawDt < 0.12) {
+    if (S.clock > 5.0 && !S.reduced && !S.modalOpen && !S.wishOpen && !S.wishPending && rawDt < 0.12) {
       S.perfFrames += 1;
       S.perfTime += rawDt;
       if (S.perfFrames >= 24 && S.perfTime >= 2.4) {
@@ -5214,7 +5596,7 @@
   }
 
   function onPointerMove(event) {
-    if (!S.finePointer || S.modalOpen) return;
+    if (!S.finePointer || S.modalOpen || S.wishOpen || S.wishPending) return;
     if (event.pointerType && event.pointerType !== 'mouse') return;
     const nx = (event.clientX / Math.max(1, L.w)) * 2 - 1;
     const ny = (event.clientY / Math.max(1, L.h)) * 2 - 1;
@@ -5400,7 +5782,7 @@
   }
 
   function onTreePointerEnter(event) {
-    if (!S.ready || S.modalOpen || S.reduced) return;
+    if (!S.ready || S.modalOpen || S.wishOpen || S.wishPending || S.reduced) return;
     if (event.pointerType && event.pointerType !== 'mouse') return;
     S.treeHover = true;
     setTreeField(treePoint(event));
@@ -5414,7 +5796,7 @@
   }
 
   function onTreePointerDown(event) {
-    if (!S.ready || S.modalOpen || S.treeDrag) return;
+    if (!S.ready || S.modalOpen || S.wishOpen || S.wishPending || S.treeDrag) return;
     if (event.button !== undefined && event.button !== 0) return;
     event.preventDefault();
     const point = treePoint(event);
@@ -5442,7 +5824,7 @@
   }
 
   function onTreePointerMove(event) {
-    if (!S.ready || S.modalOpen) return;
+    if (!S.ready || S.modalOpen || S.wishOpen || S.wishPending) return;
     const point = treePoint(event);
     const drag = S.treeDrag;
     if (drag && drag.pointerId === event.pointerId) {
@@ -5481,7 +5863,7 @@
 
   function updateTreeInteraction(dt) {
     const field = S.treeField;
-    if (!S.ready || S.modalOpen || S.reduced) field.target = 0;
+    if (!S.ready || S.modalOpen || S.wishOpen || S.wishPending || S.reduced) field.target = 0;
     field.strength = damp(field.strength, field.target, 7.2, dt);
     field.x = damp(field.x, field.targetX, 14, dt);
     field.y = damp(field.y, field.targetY, 14, dt);
@@ -5542,6 +5924,13 @@
     dom.cardDialog.addEventListener('cancel', () => {
       /* Native dialog closes itself; the close handler does the rest. */
     });
+
+    dom.wishDialog.addEventListener('click', event => {
+      if (event.target === dom.wishDialog) closeWishDialog();
+    });
+    dom.wishDialog.addEventListener('close', handleWishDialogClosed);
+    dom.closeWish.addEventListener('click', closeWishDialog);
+    dom.acceptWish.addEventListener('click', closeWishDialog);
 
     dom.toInput.addEventListener('input', () => requestCardPreview(false));
     dom.fromInput.addEventListener('input', () => requestCardPreview(false));
