@@ -548,6 +548,60 @@
   .star-hit:focus-visible::after{opacity:1;transform:scale(1)}
   .star-hit:focus-visible{outline:1px solid rgba(248,232,197,.78);outline-offset:2px}
 
+  /* ————— the tree is a touch surface, not a picture ————— */
+  .tree-hit{
+    position:absolute;
+    left:0;
+    top:0;
+    width:0;
+    height:0;
+    margin:0;
+    padding:0;
+    border:0;
+    background:transparent;
+    transform:translateX(-50%);
+    clip-path:polygon(50% -1%,57% 14%,66% 34%,77% 58%,91% 82%,100% 101%,0% 101%,9% 82%,23% 58%,34% 34%,43% 14%);
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    z-index:2;
+    pointer-events:none;
+    visibility:hidden;
+    opacity:0;
+    transition:opacity .8s var(--ease-soft),visibility 0s linear .8s;
+  }
+  html.is-ready .tree-hit{
+    visibility:visible;
+    opacity:1;
+    pointer-events:auto;
+    transition:opacity .8s var(--ease-soft),visibility 0s linear 0s;
+  }
+  .tree-hit.is-dragging{cursor:grabbing}
+  .tree-hint{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:13px 0 0;
+    color:rgba(205,224,226,.56);
+    font-family:var(--sans);
+    font-size:9px;
+    font-weight:300;
+    line-height:1.5;
+    letter-spacing:.105em;
+    white-space:nowrap;
+    pointer-events:none;
+  }
+  .tree-hint__mark{
+    width:4px;
+    height:4px;
+    flex:none;
+    border:1px solid rgba(230,207,162,.62);
+    transform:rotate(45deg);
+    box-shadow:0 0 8px rgba(230,207,162,.25);
+  }
+
   /* ————— footer signature ————— */
   .footer{
     position:absolute;
@@ -1053,6 +1107,8 @@
     }
     .btn svg{width:15px;height:15px}
     .btn__arrow{font-size:13px;margin-left:2px}
+    .tree-hint{margin-top:12px;font-size:8.6px;letter-spacing:.075em}
+    .tree-hint__mark{width:3.5px;height:3.5px}
     .star-hit{
       width:64px;
       height:64px;
@@ -1161,6 +1217,7 @@
     .lede{margin-top:12px;font-size:11.7px;line-height:1.75}
     .actions{margin-top:15px}
     .btn{min-height:42px}
+    .tree-hint{display:none}
     .footer{bottom:calc(env(safe-area-inset-bottom) + 11px)}
     .signature__script{font-size:clamp(34px,10.2vw,44px)}
     .signature__caption{margin-top:5px}
@@ -1173,6 +1230,7 @@
     .hero-title{font-size:clamp(40px,4.35vw,58px)}
     .lede{margin-top:18px;font-size:13px;line-height:1.85}
     .actions{margin-top:22px}
+    .tree-hint{display:none}
     .footer{bottom:22px}
     .signature__script{font-size:clamp(50px,5vw,68px)}
   }
@@ -1192,6 +1250,8 @@
 
   @media (prefers-reduced-motion:reduce){
     #scene{opacity:1;animation:none}
+    .tree-hint{display:none}
+    .tree-hit{cursor:pointer}
     .ui-reveal{
       transition-duration:.01ms!important;
       transition-delay:0ms!important;
@@ -1281,9 +1341,15 @@
             <span>许个愿</span>
           </button>
         </div>
+
+        <p class="tree-hint ui-reveal" id="treeHint" style="--reveal-delay:.24s">
+          <span class="tree-hint__mark" aria-hidden="true"></span>
+          <span>轻触树身，收下祝福 · 左右拖动旋转</span>
+        </p>
       </section>
 
       <button class="star-hit" id="starHit" type="button" aria-label="点击树顶星，许一个愿望" title="点击树顶星，许一个愿望"></button>
+      <div class="tree-hit" id="treeHit" aria-hidden="true"></div>
 
       <footer class="footer">
         <div class="signature ui-reveal" style="--reveal-delay:.08s">
@@ -1446,28 +1512,46 @@
     jade:    { key: 'jade',    rgb: [145, 224, 203], weight: 0.03 }
   };
 
-  const WISHES = [
-    '愿你所盼，皆有回音；愿你所行，皆有星光照路。',
-    '愿这场冬雪，替世界对你温柔一点。',
-    '愿你在每一个平常的清晨，都能重新爱上生活。',
-    '愿所有迟到的春天，都正朝你赶来。',
-    '愿有人读懂你的沉默，也珍惜你的热烈。',
-    '愿你的名字，被一整片星光轻轻念起。',
-    '愿你走过风雪，仍觉得人间值得。',
-    '愿平安与喜悦，沿着你的足迹回家。',
-    '愿今夜的星，记得你许下的每一个愿望。',
-    '愿漫长岁月里，你始终是自己最喜欢的样子。',
-    '愿你被爱包围，也永远拥有爱自己的能力。',
-    '愿新的一页，写满轻盈、明亮与坦荡。'
+  const BLESSINGS = [
+    { title: '愿望已被星光收下', message: '愿你所盼，皆有回音；愿你所行，皆有星光照路。' },
+    { title: '冬夜替你回应了', message: '愿这场雪，替世界对你温柔一点。' },
+    { title: '这一束光，归你', message: '愿你在每一个平常的清晨，都能重新爱上生活。' },
+    { title: '星星记住了你的名字', message: '愿所有迟到的春天，都正朝你赶来。' },
+    { title: '有风捎来好消息', message: '愿有人读懂你的沉默，也珍惜你的热烈。' },
+    { title: '愿望正在穿过雪夜', message: '愿你的名字，被一整片星光轻轻念起。' },
+    { title: '你被今晚的宇宙偏爱', message: '愿你走过风雪，仍觉得人间值得。' },
+    { title: '光落在你肩上了', message: '愿平安与喜悦，沿着你的足迹回家。' },
+    { title: '今晚的星替你守口如瓶', message: '愿今夜的星，记得你许下的每一个愿望。' },
+    { title: '一颗星为你亮得久了一点', message: '愿漫长岁月里，你始终是自己最喜欢的样子。' },
+    { title: '柔软的愿望最亮', message: '愿你被爱包围，也永远拥有爱自己的能力。' },
+    { title: '冬夜把这句话留给你', message: '愿新的一页，写满轻盈、明亮与坦荡。' },
+    { title: '你许下的，正在发生', message: '愿你期待的事，都在来的路上；愿你等待的人，都如约而至。' },
+    { title: '星群为你让开一条路', message: '愿你此后的每一次出发，都有归途，也有远方。' },
+    { title: '这份祝福会一直亮着', message: '愿你在不被看见的日子里，也依然相信自己的光。' },
+    { title: '宇宙回了一封很短的信', message: '愿你心里有山海，眼里有星光，脚下有路。' },
+    { title: '今晚，愿望有回声', message: '愿你拥有很多很多具体的快乐，和一点点浪漫的永恒。' },
+    { title: '星光替你保留了这一刻', message: '愿这个冬夜的温度，留在你很久很久以后。' }
   ];
 
   const INTRO = {
-    spiralStart: 0.36,
-    treeEnd: 3.03,
-    ornamentStart: 2.58,
-    ornamentEnd: 3.24,
-    uiStart: 3.12
+    spiralStart: 0.30,
+    treeEnd: 3.02,
+    ornamentStart: 2.45,
+    ornamentEnd: 3.20,
+    finaleStart: 2.80,
+    finaleEnd: 3.44,
+    uiStart: 3.10
   };
+
+  const INTRO_MOTES = Array.from({ length: 26 }, (_, i) => ({
+    angle: i * 2.399963,
+    radius: 0.26 + ((i * 47) % 100) / 100 * 0.78,
+    height: 0.12 + ((i * 61) % 100) / 100 * 0.84,
+    speed: 0.024 + ((i * 17) % 100) / 100 * 0.032,
+    size: 0.7 + ((i * 29) % 100) / 100 * 1.65,
+    phase: i * 0.83,
+    gold: i % 5 === 0
+  }));
 
   const dom = {
     page: $('#page'),
@@ -1485,6 +1569,8 @@
     openCard: $('#openCard'),
     wishBtn: $('#wishBtn'),
     starHit: $('#starHit'),
+    treeHit: $('#treeHit'),
+    treeHint: $('#treeHint'),
     soundToggle: $('#soundToggle'),
     snowToggle: $('#snowToggle'),
     toast: $('#toast'),
@@ -1541,6 +1627,18 @@
     treeBoost: 0,
     starFlare: 0,
     lastWish: -10,
+    wishCount: 0,
+    lastWishSource: '',
+    lastTreeGesture: '',
+    blessingBag: [],
+    lastBlessingIndex: -1,
+    treeHover: false,
+    treeSpin: 0,
+    treeSpinVel: 0,
+    treeDrag: null,
+    treeField: { x: 0, y: 0, targetX: 0, targetY: 0, strength: 0, target: 0, motion: 0, lastMote: 0, radius: 120 },
+    treeMotes: [],
+    treePulse: null,
     meteors: [],
     nextMeteorAt: 12,
     burstParticles: [],
@@ -2676,10 +2774,11 @@
           alpha: 0.3 + rng() * 0.59 + (isRib ? 0.08 : 0),
           phase: rng() * TAU,
           twinkle: 0.4 + rng() * 1.85,
-          reveal: clamp(y * 0.902 + rng() * 0.072, 0.012, 0.982),
+          reveal: clamp(y * 0.86 + rng() * 0.05, 0.012, 0.90),
           spark: hasSpark,
-          settleX: (rng() - 0.5) * 16,
-          settle: 3 + rng() * 13
+          swirlPhase: rng() * TAU,
+          settleX: (rng() - 0.5) * 9,
+          settle: 3 + rng() * 11
         });
       }
       this.points = points;
@@ -2771,7 +2870,7 @@
 
   function drawTreeAura(ctx, grow) {
     if (!Assets.auraTeal) return;
-    const boosted = 1 + S.treeBoost * 0.55;
+    const boosted = (1 + S.treeBoost * 0.55) * (1 + S.treeField.strength * 0.14);
     const introEase = smoothstep(0.06, 0.92, grow);
     if (introEase < 0.015) return;
 
@@ -2819,6 +2918,19 @@
     const breath = S.reduced ? 1 : 0.948 + 0.052 * Math.sin(S.clock * 0.58);
     const boost = 1 + S.treeBoost * 0.55;
     const count = Math.min(S.renderParticles || Tree.points.length, Tree.points.length);
+    const field = S.treeField;
+    const fieldActive = !S.reduced && S.introDone && field.strength > 0.015;
+    const fieldR2 = field.radius * field.radius;
+    const fieldStrength = field.strength;
+    const pulse = S.treePulse;
+    const pulseActive = Boolean(pulse) && !S.reduced;
+    const pulseRadius = pulseActive ? pulse.age * pulse.speed : 0;
+    const pulseWidth = pulseActive ? pulse.width : 1;
+    const pulseFade = pulseActive ? 1 - pulse.age / pulse.life : 0;
+    const finaleActive = !S.reduced && S.clock >= INTRO.finaleStart && S.clock <= INTRO.finaleEnd;
+    const finaleProgress = finaleActive ? clamp((S.clock - INTRO.finaleStart) / (INTRO.finaleEnd - INTRO.finaleStart), 0, 1) : 0;
+    const finaleWave = 1.06 - easeInOutCubic(finaleProgress) * 1.12;
+    const finaleEnvelope = finaleActive ? Math.sin(finaleProgress * Math.PI) : 0;
 
     ctx.globalCompositeOperation = 'lighter';
 
@@ -2827,9 +2939,9 @@
       let reveal = 1;
       if (introActive) {
         if (grow <= p.reveal) continue;
-        const local = clamp((grow - p.reveal) / 0.1, 0, 1);
+        const local = clamp((grow - p.reveal) / 0.09, 0, 1);
         reveal = smoothstep(0, 1, local);
-        if (reveal < 0.018) continue;
+        if (reveal < 0.014) continue;
       }
 
       const cosA = p.cosT * cosR - p.sinT * sinR;
@@ -2846,24 +2958,62 @@
       if (reveal < 1) {
         revealSettle = reveal;
         const settle = 1 - reveal;
-        sx += p.settleX * settle;
-        sy -= p.settle * settle;
+        const arrivalAngle = p.swirlPhase + settle * 4.7;
+        const arrivalRadius = baseR * (0.12 + p.rad * 0.08) * settle;
+        sx += p.settleX * settle + Math.sin(arrivalAngle) * arrivalRadius;
+        sy -= p.settle * settle * 1.45 + Math.cos(arrivalAngle * 1.12) * arrivalRadius * 0.19;
       }
 
       const throb = 0.76 + 0.24 * Math.sin(S.clock * p.twinkle + p.phase);
       const depthAlpha = 0.47 + 0.53 * ((depth + 1) * 0.5);
       let alpha = p.alpha * depthAlpha * throb * breath * boost * revealSettle * intensity;
-      if (introActive && reveal < 0.97) alpha *= 1 + (1 - reveal) * 0.34;
-      if (alpha < 0.018) continue;
-
+      if (introActive && reveal < 0.97) alpha *= 1 + (1 - reveal) * 0.54;
       let size = p.size * sizeScale * (0.82 + 0.27 * ((depth + 1) * 0.5));
+
+      if (fieldActive) {
+        const fdx = sx - field.x;
+        const fdy = sy - field.y;
+        const distanceSquared = fdx * fdx + fdy * fdy;
+        if (distanceSquared < fieldR2) {
+          const falloff = 1 - distanceSquared / fieldR2;
+          const glow = falloff * falloff * fieldStrength;
+          alpha *= 1 + glow * 1.7;
+          size *= 1 + glow * 0.76;
+          const inv = 1 / (Math.sqrt(distanceSquared) + 7);
+          sx += -fdy * inv * glow * 3.8;
+          sy += fdx * inv * glow * 3.8;
+        }
+      }
+
+      if (pulseActive) {
+        const pdx = sx - pulse.x;
+        const pdy = sy - pulse.y;
+        const distance = Math.sqrt(pdx * pdx + pdy * pdy);
+        const band = Math.max(0, 1 - Math.abs(distance - pulseRadius) / pulseWidth);
+        if (band > 0) {
+          const glow = band * band * Math.max(0, pulseFade);
+          alpha *= 1 + glow * 0.9;
+          size *= 1 + glow * 0.25;
+        }
+      }
+
+      if (finaleActive) {
+        const band = Math.max(0, 1 - Math.abs(p.y - finaleWave) / 0.085);
+        if (band > 0) {
+          const glow = band * band * finaleEnvelope;
+          alpha *= 1 + glow * 1.35;
+          size *= 1 + glow * 0.3;
+        }
+      }
+
+      if (alpha < 0.018) continue;
       size = Math.max(1.05, size);
       const sprite = Assets.dots[p.color];
-      ctx.globalAlpha = Math.min(0.94, alpha);
+      ctx.globalAlpha = Math.min(0.96, alpha);
       ctx.drawImage(sprite, sx - size / 2, sy - size / 2, size, size);
       if (p.spark) {
         const sparkSize = size * 3.8 + 3;
-        ctx.globalAlpha = Math.min(0.7, alpha * 1.15);
+        ctx.globalAlpha = Math.min(0.74, alpha * 1.15);
         ctx.drawImage(Assets.sparks[p.color === 'gold' ? 'gold' : 'frost'], sx - sparkSize / 2, sy - sparkSize / 2, sparkSize, sparkSize);
       }
     }
@@ -3000,6 +3150,17 @@
       ctx.moveTo(sx - swing * 0.55, stringTop);
       ctx.lineTo(sx, sy - scale * 0.18);
       ctx.stroke();
+
+      if (!S.reduced && reveal < 0.995) {
+        const bloom = Math.sin(reveal * Math.PI);
+        if (bloom > 0.015) {
+          const halo = scale * (2.7 + bloom * 1.1);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = alpha * bloom * 0.34;
+          ctx.drawImage(Assets.auraGold, sx - halo * 0.5, sy - halo * 0.5, halo, halo);
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
 
       ctx.globalAlpha = alpha;
       ctx.drawImage(ball, sx - scale * 0.5, sy - scale * 0.5, scale, scale);
@@ -3240,42 +3401,115 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  function triggerWish() {
-    if (!S.ready) return;
-    if (S.clock - S.lastWish < 0.9) return;
-    S.lastWish = S.clock;
-    S.treeBoost = 1;
-    S.starFlare = 1;
+  function refillBlessingBag() {
+    const bag = BLESSINGS.map((_, index) => index);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const swap = bag[i];
+      bag[i] = bag[j];
+      bag[j] = swap;
+    }
+    if (bag.length > 1 && bag[bag.length - 1] === S.lastBlessingIndex) {
+      const swap = bag[bag.length - 1];
+      bag[bag.length - 1] = bag[0];
+      bag[0] = swap;
+    }
+    S.blessingBag = bag;
+  }
 
+  function nextBlessing() {
+    if (!S.blessingBag.length) refillBlessingBag();
+    const index = S.blessingBag.pop();
+    S.lastBlessingIndex = index;
+    S.wishCount += 1;
+    return BLESSINGS[index];
+  }
+
+  function primeIntroBurst() {
+    if (S.reduced) return;
+    const cx = L.cx;
+    const cy = L.starY;
+    const colors = ['frost', 'ice', 'gold', 'silver'];
+    for (let i = 0; i < 30; i++) {
+      const angle = Math.random() * TAU;
+      const spread = 3 + Math.random() * 12;
+      const speed = 72 + Math.pow(Math.random(), 1.32) * 235;
+      S.burstParticles.push({
+        x: cx + Math.cos(angle) * spread,
+        y: cy + Math.sin(angle) * spread,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed * 0.76,
+        age: 0,
+        life: 1.05 + Math.random() * 1.15,
+        size: 0.7 + Math.pow(Math.random(), 2) * 2.2,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        spark: Math.random() < 0.18
+      });
+    }
+  }
+
+  function triggerWish(options) {
+    const config = options || {};
+    if (!S.ready) return false;
+    if (S.clock - S.lastWish < 0.72) return false;
+    S.lastWish = S.clock;
+
+    const source = config.source || 'star';
+    S.lastWishSource = source;
+    const originX = Number.isFinite(config.x) ? config.x : L.cx + S.viewX;
+    const originY = Number.isFinite(config.y) ? config.y : L.starY + S.viewY;
+    const burstCount = source === 'tree' ? 78 : 96;
+
+    S.treeBoost = Math.max(S.treeBoost, source === 'tree' ? 0.86 : 1);
+    S.starFlare = Math.max(S.starFlare, source === 'tree' ? 0.56 : 1);
     if (!S.reduced) {
-      const cx = L.cx + S.viewX;
-      const cy = L.starY + S.viewY;
+      S.treePulse = {
+        x: originX,
+        y: originY,
+        age: 0,
+        life: 0.92,
+        speed: Math.max(180, L.baseR * 2.35),
+        width: Math.max(25, L.baseR * 0.3)
+      };
       const colors = ['frost', 'ice', 'gold', 'jade', 'silver'];
-      for (let i = 0; i < 94; i++) {
+      for (let i = 0; i < burstCount; i++) {
         const angle = Math.random() * TAU;
-        const speed = 55 + Math.pow(Math.random(), 1.7) * 260;
+        const speed = 45 + Math.pow(Math.random(), 1.72) * (source === 'tree' ? 215 : 270);
         S.burstParticles.push({
-          x: cx + (Math.random() - 0.5) * 5,
-          y: cy + (Math.random() - 0.5) * 5,
+          x: originX + (Math.random() - 0.5) * 6,
+          y: originY + (Math.random() - 0.5) * 6,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 8,
           age: 0,
-          life: 0.85 + Math.random() * 1.2,
-          size: 1.8 + Math.pow(Math.random(), 2) * 4.5,
+          life: 0.8 + Math.random() * 1.25,
+          size: 1.5 + Math.pow(Math.random(), 2) * 4.6,
           color: colors[Math.floor(Math.random() * colors.length)],
-          spark: Math.random() < 0.15
+          spark: Math.random() < 0.18
         });
       }
-      S.rings.push({ radius: L.starSize * 0.16, alpha: 0.48, delay: 0, speed: 175 });
-      S.rings.push({ radius: L.starSize * 0.11, alpha: 0.28, delay: 0.14, speed: 120 });
+      S.rings.push({
+        x: originX, y: originY,
+        radius: source === 'tree' ? 7 : L.starSize * 0.16,
+        alpha: 0.48, delay: 0, speed: 172
+      });
+      S.rings.push({
+        x: originX, y: originY,
+        radius: source === 'tree' ? 3 : L.starSize * 0.11,
+        alpha: 0.28, delay: 0.13, speed: 118
+      });
+      S.rings.push({
+        x: originX, y: originY,
+        radius: source === 'tree' ? 1 : L.starSize * 0.07,
+        alpha: 0.16, delay: 0.26, speed: 82
+      });
     }
 
-    const blessing = WISHES[Math.floor(Math.random() * WISHES.length)];
+    const blessing = nextBlessing();
     showToast({
       kicker: 'A WISH, KEPT IN LIGHT',
-      title: '愿望已被星光收下',
-      message: blessing,
-      duration: 7600,
+      title: blessing.title,
+      message: blessing.message,
+      duration: 8200,
       kind: 'wish'
     });
 
@@ -3289,6 +3523,7 @@
         renderScene();
       }, 1200);
     }
+    return true;
   }
 
   function updateWishFx(dt) {
@@ -3308,6 +3543,11 @@
       p.vy = p.vy * (1 - dt * 0.55) + 20 * dt;
     }
 
+    if (S.treePulse) {
+      S.treePulse.age += dt;
+      if (S.treePulse.age >= S.treePulse.life) S.treePulse = null;
+    }
+
     for (let i = S.rings.length - 1; i >= 0; i--) {
       const ring = S.rings[i];
       if (ring.delay > 0) {
@@ -3318,6 +3558,146 @@
       ring.alpha -= dt * 0.42;
       if (ring.alpha <= 0.01) S.rings.splice(i, 1);
     }
+  }
+
+  function drawIntroMagic(ctx) {
+    if (S.reduced) return;
+    const t = S.clock;
+    if (t <= 0.005) return;
+    const cx = L.cx + S.viewX;
+    const cy = L.starY + S.viewY;
+    const grow = introGrow();
+    const dustFade = smoothstep(0.42, 0.88, t) * (1 - smoothstep(2.72, 3.18, t));
+
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const brokenRing = (radius, alpha, width, rotation, segments) => {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = 'rgba(246,232,202,.95)';
+      ctx.lineWidth = width;
+      for (let i = 0; i < segments; i++) {
+        const start = rotation + i * TAU / segments;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, start, start + TAU / segments * 0.46);
+        ctx.stroke();
+      }
+    };
+
+    if (t < 1.45) {
+      const p1 = clamp((t - 0.03) / 1.08, 0, 1);
+      if (p1 > 0 && p1 < 1) {
+        brokenRing(
+          L.starSize * 0.1 + easeOutCubic(p1) * L.baseR * 2.65,
+          Math.pow(1 - p1, 2) * 0.36,
+          1.05,
+          0.2 + t * 0.16,
+          3
+        );
+      }
+      const p2 = clamp((t - 0.18) / 1.02, 0, 1);
+      if (p2 > 0 && p2 < 1) {
+        brokenRing(
+          L.starSize * 0.08 + easeOutCubic(p2) * L.baseR * 1.82,
+          Math.pow(1 - p2, 2) * 0.24,
+          0.85,
+          1.1 + t * 0.11,
+          4
+        );
+      }
+      const sparkP = clamp(t / 1.05, 0, 1);
+      ctx.globalAlpha = Math.pow(1 - sparkP, 2) * 0.4;
+      ctx.strokeStyle = 'rgba(255,248,229,.95)';
+      ctx.lineWidth = 0.85;
+      for (let i = 0; i < 18; i++) {
+        const angle = i * TAU / 18 + 0.08 + t * 0.08;
+        const reach = L.starSize * 0.15 + easeOutCubic(sparkP) * L.baseR * (0.34 + (i % 5) * 0.1);
+        const tail = Math.max(0, 1 - sparkP) * L.baseR * 0.24;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(angle) * reach, cy + Math.sin(angle) * reach);
+        ctx.lineTo(cx + Math.cos(angle) * (reach + tail), cy + Math.sin(angle) * (reach + tail));
+        ctx.stroke();
+      }
+    }
+
+    if (t < 1.65) {
+      const flash = Math.pow(1 - smoothstep(0.06, 1.5, t), 2);
+      ctx.globalAlpha = flash * 0.3;
+      ctx.drawImage(Assets.auraGold, cx - L.baseR * 1.05, cy - L.baseR * 0.7, L.baseR * 2.1, L.baseR * 1.4);
+      ctx.globalAlpha = flash * 0.16;
+      ctx.drawImage(Assets.star, cx - L.starSize * 0.85, cy - L.starSize * 0.85, L.starSize * 1.7, L.starSize * 1.7);
+    }
+
+    if (dustFade > 0.01) {
+      for (let i = 0; i < INTRO_MOTES.length; i++) {
+        const mote = INTRO_MOTES[i];
+        const gate = growthGate(mote.height);
+        if (gate <= 0.02) continue;
+        const angle = mote.angle + t * mote.speed;
+        const y = mote.height;
+        const radial = L.baseR * (0.2 + 0.76 * y) * mote.radius;
+        const x = cx + Math.cos(angle) * radial + Math.sin(t * 0.5 + mote.phase) * 4;
+        const sy = L.topY + S.viewY + y * L.treeH + Math.sin(angle * 1.7 + mote.phase) * 5;
+        const twinkle = 0.45 + 0.55 * Math.sin(t * 1.9 + mote.phase);
+        const alpha = dustFade * gate * (0.22 + twinkle * 0.4);
+        const size = mote.size * (0.8 + twinkle * 0.55);
+        const sprite = mote.gold ? Assets.dots.gold : Assets.dots.frost;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprite, x - size * 1.8, sy - size * 1.8, size * 3.6, size * 3.6);
+        if (mote.gold && twinkle > 0.8) {
+          ctx.globalAlpha = alpha * 0.38;
+          ctx.drawImage(Assets.sparks.gold, x - size * 2.2, sy - size * 2.2, size * 4.4, size * 4.4);
+        }
+      }
+    }
+
+    const finaleP = clamp((t - INTRO.finaleStart) / 0.62, 0, 1);
+    if (t >= INTRO.finaleStart && finaleP < 1) {
+      brokenRing(
+        L.starSize * 0.11 + easeOutCubic(finaleP) * L.treeH * 0.7,
+        Math.pow(1 - finaleP, 2) * 0.36,
+        1.1,
+        -0.4 + t * 0.1,
+        4
+      );
+      const second = clamp((t - INTRO.finaleStart - 0.16) / 0.62, 0, 1);
+      if (second > 0 && second < 1) {
+        brokenRing(
+          L.starSize * 0.08 + easeOutCubic(second) * L.treeH * 0.48,
+          Math.pow(1 - second, 2) * 0.22,
+          0.8,
+          0.8 + t * 0.08,
+          3
+        );
+      }
+    }
+
+    const finaleGlow = smoothstep(INTRO.finaleStart, INTRO.finaleStart + 0.24, t) * (1 - smoothstep(3.22, 3.6, t));
+    if (finaleGlow > 0.01) {
+      ctx.globalAlpha = finaleGlow * 0.22;
+      ctx.drawImage(
+        Assets.auraGold,
+        cx - L.baseR * 1.25,
+        cy - L.baseR * 0.65,
+        L.baseR * 2.5,
+        L.treeH * 0.55
+      );
+    }
+
+    const peak = Math.exp(-Math.pow((t - 3.04) / 0.13, 2));
+    if (peak > 0.01) {
+      ctx.globalAlpha = peak * 0.16;
+      const bloom = L.starSize * 1.55;
+      ctx.drawImage(Assets.star, cx - bloom * 0.5, cy - bloom * 0.5, bloom, bloom);
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function growthGate(height) {
+    return smoothstep(height * 0.78 + 0.06, height * 0.9 + 0.12, introGrow());
   }
 
   function drawWishFx(ctx) {
@@ -3331,7 +3711,7 @@
       ctx.strokeStyle = 'rgba(244,226,188,.88)';
       ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.arc(L.cx + S.viewX, L.starY + S.viewY, ring.radius, 0, TAU);
+      ctx.arc(ring.x, ring.y, ring.radius, 0, TAU);
       ctx.stroke();
       ctx.globalAlpha = Math.max(0, ring.alpha * 0.24);
       ctx.lineWidth = 4;
@@ -3359,7 +3739,7 @@
     if (!sceneCtx) return;
     S.viewX = S.pointer.x * (L.mobile ? 2.2 : 7.2);
     S.viewY = S.pointer.y * (L.mobile ? 1.2 : 4.6);
-    S.rotation = S.clock * 0.038 + S.pointer.x * 0.115 + Math.sin(S.clock * 0.075) * 0.017;
+    S.rotation = S.clock * 0.038 + S.pointer.x * 0.115 + Math.sin(S.clock * 0.075) * 0.017 + S.treeSpin;
 
     const grow = introGrow();
     sceneCtx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
@@ -3385,8 +3765,11 @@
     drawTreeParticles(sceneCtx);
     drawGarland(sceneCtx, grow);
     drawOrnaments(sceneCtx, true);
+    drawTreeField(sceneCtx);
+    drawTreeMotes(sceneCtx);
     drawStar(sceneCtx);
     drawWishFx(sceneCtx);
+    drawIntroMagic(sceneCtx);
     Snow.drawNear(sceneCtx);
     sceneCtx.globalAlpha = 1;
     sceneCtx.globalCompositeOperation = 'source-over';
@@ -4256,6 +4639,7 @@
     S.modalOpen = true;
     S.perfFrames = 0;
     S.perfTime = 0;
+    cancelTreeInteraction();
     hideToast();
     clearCardStatus();
     CardRenderer.render(collectCardData());
@@ -4343,6 +4727,17 @@
     dom.page.dataset.starY = L.starY.toFixed(1);
   }
 
+  function placeTreeHitTarget() {
+    if (!dom.treeHit) return;
+    const width = Math.max(120, L.baseR * 2.55);
+    const height = Math.max(160, L.treeH * 1.035 + 14);
+    dom.treeHit.style.left = L.cx.toFixed(2) + 'px';
+    dom.treeHit.style.top = (L.topY - 8).toFixed(2) + 'px';
+    dom.treeHit.style.width = width.toFixed(2) + 'px';
+    dom.treeHit.style.height = height.toFixed(2) + 'px';
+    S.treeField.radius = Math.max(66, L.baseR * (L.mobile ? 0.92 : 0.78));
+  }
+
   function refreshParticleBudget() {
     Tree.ensure();
     const target = Math.min(S.targetParticles, Tree.points.length);
@@ -4368,6 +4763,7 @@
   }
 
   function syncLayout(force) {
+    if (S.treeDrag) cancelTreeInteraction();
     const previousW = L.w;
     const previousH = L.h;
     const previousDpr = S.dpr;
@@ -4376,11 +4772,13 @@
     const changed = force || previousW !== L.w || previousH !== L.h || previousDpr !== S.dpr || previousMobile !== L.mobile;
     if (!changed) {
       placeStarHitTarget();
+      placeTreeHitTarget();
       return;
     }
 
     fitSceneCanvas();
     placeStarHitTarget();
+    placeTreeHitTarget();
     refreshParticleBudget();
     Background.resize();
     Background.update(S.clock, true);
@@ -4749,6 +5147,7 @@
 
     S.pointer.x = damp(S.pointer.x, S.pointer.targetX, 2.1, dt);
     S.pointer.y = damp(S.pointer.y, S.pointer.targetY, 2.1, dt);
+    updateTreeInteraction(dt);
 
     Snow.update(dt);
     updateMeteors(dt);
@@ -4799,6 +5198,9 @@
     S.reduced = nowReduced;
     dom.page.dataset.reducedMotion = String(nowReduced);
     if (nowReduced) {
+      cancelTreeInteraction();
+      S.treeSpin = 0;
+      S.treeSpinVel = 0;
       setSnow(false);
       S.snowAmount = 0;
       updateSnowControl();
@@ -4823,6 +5225,284 @@
   function resetPointer() {
     S.pointer.targetX = 0;
     S.pointer.targetY = 0;
+    S.treeField.target = 0;
+    S.treeHover = false;
+    if (S.treeDrag) cancelTreeInteraction();
+  }
+
+  /* ————————————————————————————————————————————————
+     The tree as an instrument: hover light, drag spin, tap wishes
+     ———————————————————————————————————————————————— */
+
+  function treePoint(event) {
+    const rect = dom.page.getBoundingClientRect();
+    return {
+      x: clamp(event.clientX - rect.left, 0, L.w),
+      y: clamp(event.clientY - rect.top, 0, L.h)
+    };
+  }
+
+  function setTreeField(point) {
+    const field = S.treeField;
+    field.targetX = point.x;
+    field.targetY = point.y;
+    field.target = S.reduced ? 0 : 1;
+    field.motion = 1;
+  }
+
+  function emitTreeMotes(count, x, y, power) {
+    if (S.reduced) return;
+    const field = S.treeField;
+    for (let i = 0; i < count; i++) {
+      if (S.treeMotes.length >= 58) break;
+      const angle = Math.random() * TAU;
+      const spread = 9 + Math.random() * Math.max(22, L.baseR * 0.42);
+      S.treeMotes.push({
+        x: x + Math.cos(angle) * spread * Math.random(),
+        y: y + Math.sin(angle) * spread * 0.82 * Math.random(),
+        vx: Math.cos(angle) * (3 + Math.random() * 11) * power,
+        vy: -8 - Math.random() * 23 * power,
+        age: 0,
+        life: 0.6 + Math.random() * 1.1,
+        size: 0.75 + Math.random() * 2.6,
+        color: Math.random() < 0.22 ? 'gold' : 'frost',
+        spark: Math.random() < 0.12,
+        phase: Math.random() * TAU
+      });
+    }
+  }
+
+  function updateTreeMotes(dt) {
+    const motes = S.treeMotes;
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const mote = motes[i];
+      mote.age += dt;
+      if (mote.age >= mote.life) {
+        motes.splice(i, 1);
+        continue;
+      }
+      mote.x += (mote.vx + Math.sin(S.clock * 1.25 + mote.phase) * 5) * dt;
+      mote.y += mote.vy * dt;
+      mote.vx *= 1 - dt * 1.4;
+      mote.vy *= 1 - dt * 0.65;
+    }
+  }
+
+  function drawTreeMotes(ctx) {
+    if (!S.treeMotes.length || S.reduced) return;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < S.treeMotes.length; i++) {
+      const mote = S.treeMotes[i];
+      const life = 1 - mote.age / mote.life;
+      const alpha = Math.sin(Math.max(0, life) * Math.PI * 0.6) * 0.7;
+      const size = mote.size * (0.7 + life * 0.7);
+      const sprite = Assets.dots[mote.color];
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(sprite, mote.x - size * 1.7, mote.y - size * 1.7, size * 3.4, size * 3.4);
+      if (mote.spark) {
+        ctx.globalAlpha = alpha * 0.42;
+        ctx.drawImage(Assets.sparks.frost, mote.x - size * 2, mote.y - size * 2, size * 4, size * 4);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawTreeField(ctx) {
+    const field = S.treeField;
+    if (!S.ready || S.reduced || field.strength < 0.012 || !Assets.auraGold) return;
+    const strength = clamp(field.strength, 0, 1);
+    const radius = field.radius;
+    const halo = radius * 2.2;
+    const pulse = 0.5 + 0.5 * Math.sin(S.clock * 1.56);
+
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (0.1 + pulse * 0.032) * strength;
+    ctx.drawImage(Assets.auraGold, field.x - halo * 0.5, field.y - halo * 0.42, halo, halo * 0.84);
+    ctx.globalAlpha = 0.11 * strength;
+    ctx.drawImage(Assets.auraTeal, field.x - halo * 0.46, field.y - halo * 0.35, halo * 0.92, halo * 0.72);
+
+    ctx.globalAlpha = 0.34 * strength;
+    ctx.strokeStyle = 'rgba(245,232,203,.9)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.arc(field.x, field.y, 14 + pulse * 2.4, 0, TAU);
+    ctx.stroke();
+
+    const cursorStar = 17 + pulse * 2.6;
+    ctx.globalAlpha = (0.13 + pulse * 0.06) * strength;
+    ctx.drawImage(
+      Assets.sparks.gold,
+      field.x - cursorStar,
+      field.y - cursorStar,
+      cursorStar * 2,
+      cursorStar * 2
+    );
+
+    for (let i = 0; i < 7; i++) {
+      const angle = S.clock * 0.58 + i * TAU / 7;
+      const orbit = 24 + Math.sin(S.clock * 1.12 + i * 1.7) * 7;
+      const sx = field.x + Math.cos(angle) * orbit;
+      const sy = field.y + Math.sin(angle) * orbit * 0.62;
+      const dot = i % 3 === 0 ? Assets.dots.gold : Assets.dots.frost;
+      const size = i % 3 === 0 ? 2.6 : 1.7;
+      ctx.globalAlpha = (0.26 + 0.28 * (0.5 + 0.5 * Math.sin(S.clock * 1.4 + i))) * strength;
+      ctx.drawImage(dot, sx - size, sy - size, size * 2, size * 2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function endTreeDrag(event, cancelled) {
+    const drag = S.treeDrag;
+    if (!drag) return;
+    S.treeDrag = null;
+    dom.treeHit.classList.remove('is-dragging');
+    try {
+      if (dom.treeHit.hasPointerCapture && dom.treeHit.hasPointerCapture(drag.pointerId)) {
+        dom.treeHit.releasePointerCapture(drag.pointerId);
+      }
+    } catch (error) {}
+
+    S.lastTreeGesture = cancelled ? 'cancel' : (drag.moved ? 'drag' : 'tap');
+    if (!cancelled && !drag.moved) {
+      const point = treePoint(event);
+      S.treeField.x = point.x;
+      S.treeField.y = point.y;
+      S.treeField.targetX = point.x;
+      S.treeField.targetY = point.y;
+      emitTreeMotes(13, point.x, point.y, 1.1);
+      triggerWish({ source: 'tree', x: point.x, y: point.y });
+    } else if (!S.reduced) {
+      S.treeSpinVel = clamp(drag.velocity, -3.0, 3.0);
+    }
+
+    const rect = dom.treeHit.getBoundingClientRect();
+    const stillInside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    if (cancelled || !stillInside || (event.pointerType && event.pointerType !== 'mouse') || S.reduced) {
+      S.treeField.target = 0;
+      S.treeHover = false;
+    }
+  }
+
+  function cancelTreeInteraction() {
+    if (S.treeDrag) {
+      try {
+        if (dom.treeHit.hasPointerCapture && dom.treeHit.hasPointerCapture(S.treeDrag.pointerId)) {
+          dom.treeHit.releasePointerCapture(S.treeDrag.pointerId);
+        }
+      } catch (error) {}
+      S.treeDrag = null;
+    }
+    S.treeHover = false;
+    S.treeField.target = 0;
+    if (dom.treeHit) dom.treeHit.classList.remove('is-dragging');
+  }
+
+  function onTreePointerEnter(event) {
+    if (!S.ready || S.modalOpen || S.reduced) return;
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+    S.treeHover = true;
+    setTreeField(treePoint(event));
+  }
+
+  function onTreePointerLeave(event) {
+    if (S.treeDrag) return;
+    S.treeHover = false;
+    if (event.pointerType && event.pointerType !== 'mouse') return;
+    S.treeField.target = 0;
+  }
+
+  function onTreePointerDown(event) {
+    if (!S.ready || S.modalOpen || S.treeDrag) return;
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault();
+    const point = treePoint(event);
+    S.treeField.x = S.treeField.strength < 0.08 ? point.x : S.treeField.x;
+    S.treeField.y = S.treeField.strength < 0.08 ? point.y : S.treeField.y;
+    setTreeField(point);
+    S.treeSpinVel = 0;
+    S.treeDrag = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      lastTime: performance.now(),
+      startedAt: performance.now(),
+      moved: false,
+      distance: 0,
+      velocity: 0
+    };
+    dom.treeHit.classList.add('is-dragging');
+    try {
+      dom.treeHit.setPointerCapture(event.pointerId);
+    } catch (error) {}
+    emitTreeMotes(4, point.x, point.y, 0.55);
+  }
+
+  function onTreePointerMove(event) {
+    if (!S.ready || S.modalOpen) return;
+    const point = treePoint(event);
+    const drag = S.treeDrag;
+    if (drag && drag.pointerId === event.pointerId) {
+      if (event.cancelable) event.preventDefault();
+      const now = performance.now();
+      const dx = event.clientX - drag.lastX;
+      const dy = event.clientY - drag.lastY;
+      const dt = Math.max(8, now - drag.lastTime);
+      drag.distance += Math.abs(dx) + Math.abs(dy);
+      if (drag.distance > 6) drag.moved = true;
+      if (!S.reduced && dx !== 0) {
+        const radians = dx * (L.mobile ? 0.0058 : 0.0044);
+        S.treeSpin += radians;
+        drag.velocity = lerp(drag.velocity, radians / (dt / 1000), 0.32);
+      }
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+      drag.lastTime = now;
+      setTreeField(point);
+    } else if (event.pointerType === 'mouse' || !event.pointerType) {
+      S.treeHover = true;
+      setTreeField(point);
+    }
+  }
+
+  function onTreePointerUp(event) {
+    if (!S.treeDrag || S.treeDrag.pointerId !== event.pointerId) return;
+    if (event.cancelable) event.preventDefault();
+    endTreeDrag(event, false);
+  }
+
+  function onTreePointerCancel(event) {
+    if (!S.treeDrag || S.treeDrag.pointerId !== event.pointerId) return;
+    endTreeDrag(event, true);
+  }
+
+  function updateTreeInteraction(dt) {
+    const field = S.treeField;
+    if (!S.ready || S.modalOpen || S.reduced) field.target = 0;
+    field.strength = damp(field.strength, field.target, 7.2, dt);
+    field.x = damp(field.x, field.targetX, 14, dt);
+    field.y = damp(field.y, field.targetY, 14, dt);
+    field.motion = Math.max(0, field.motion - dt * 4.3);
+
+    if (!S.reduced && S.ready && field.strength > 0.045 && field.motion > 0.035) {
+      const now = performance.now();
+      if (now - field.lastMote > 58) {
+        field.lastMote = now;
+        emitTreeMotes(1 + (Math.random() < 0.35 ? 1 : 0), field.x, field.y, 0.62);
+      }
+    }
+
+    if (!S.treeDrag) {
+      S.treeSpin += S.treeSpinVel * dt;
+      S.treeSpinVel *= Math.exp(-1.85 * dt);
+      if (Math.abs(S.treeSpinVel) < 0.0015) S.treeSpinVel = 0;
+    }
+    if (Math.abs(S.treeSpin) > TAU * 6) S.treeSpin %= TAU;
+
+    updateTreeMotes(dt);
   }
 
   function onGlobalKeydown(event) {
@@ -4832,12 +5512,23 @@
   }
 
   function wireEvents() {
-    dom.wishBtn.addEventListener('click', triggerWish);
-    dom.starHit.addEventListener('click', triggerWish);
+    dom.wishBtn.addEventListener('click', () => triggerWish({ source: 'star' }));
+    dom.starHit.addEventListener('click', () => triggerWish({ source: 'star' }));
     dom.starHit.addEventListener('pointerenter', () => { S.starHover = true; });
     dom.starHit.addEventListener('pointerleave', () => { S.starHover = false; });
     dom.starHit.addEventListener('focus', () => { S.starFocus = true; });
     dom.starHit.addEventListener('blur', () => { S.starFocus = false; });
+
+    dom.treeHit.addEventListener('pointerenter', onTreePointerEnter);
+    dom.treeHit.addEventListener('pointerleave', onTreePointerLeave);
+    dom.treeHit.addEventListener('pointerdown', onTreePointerDown, { passive: false });
+    dom.treeHit.addEventListener('pointermove', onTreePointerMove, { passive: false });
+    dom.treeHit.addEventListener('pointerup', onTreePointerUp, { passive: false });
+    dom.treeHit.addEventListener('pointercancel', onTreePointerCancel);
+    dom.treeHit.addEventListener('lostpointercapture', event => {
+      if (S.treeDrag && S.treeDrag.pointerId === event.pointerId) endTreeDrag(event, true);
+    });
+    dom.treeHit.addEventListener('contextmenu', event => event.preventDefault());
 
     dom.snowToggle.addEventListener('click', () => setSnow(!S.snowOn));
     dom.soundToggle.addEventListener('click', toggleAmbientSound);
@@ -4880,6 +5571,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         S.lastFrame = performance.now();
+        cancelTreeInteraction();
         AudioEngine.suspendForVisibility();
       } else {
         S.lastFrame = performance.now();
@@ -4935,6 +5627,7 @@
     refreshParticleBudget();
     fitSceneCanvas();
     placeStarHitTarget();
+    placeTreeHitTarget();
     Background.resize();
     Background.update(0, true);
     Snow.reset();
@@ -4950,7 +5643,8 @@
       renderScene();
     } else {
       S.introDone = false;
-      S.starFlare = 0.48;
+      S.starFlare = 0.9;
+      primeIntroBurst();
       renderScene();
       startLoop();
     }
@@ -4978,7 +5672,14 @@
               audioContext: AudioEngine.ctx ? AudioEngine.ctx.state : 'none',
               visibility: document.visibilityState,
               snow: S.snowOn,
-              reducedMotion: S.reduced
+              reducedMotion: S.reduced,
+              wishCount: S.wishCount,
+              lastBlessing: BLESSINGS[S.lastBlessingIndex] ? BLESSINGS[S.lastBlessingIndex].title : '',
+              lastWishSource: S.lastWishSource,
+              lastTreeGesture: S.lastTreeGesture,
+              treeHover: S.treeHover,
+              treeSpin: Math.round(S.treeSpin * 1000) / 1000,
+              treeField: Math.round(S.treeField.strength * 100) / 100
             };
           },
           triggerWish,
