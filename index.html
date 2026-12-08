@@ -1890,6 +1890,7 @@
     treeField: { x: 0, y: 0, targetX: 0, targetY: 0, strength: 0, target: 0, motion: 0, lastMote: 0, radius: 120 },
     treeMotes: [],
     treePulse: null,
+    finaleBurstDone: false,
     wishOpen: false,
     wishPending: false,
     wishReturnFocus: null,
@@ -1958,13 +1959,13 @@
 
   function particleTarget(w, mobile) {
     if (mobile) {
-      if (w <= 350) return 5400;
-      if (w <= 430) return 6200;
-      return 7200;
+      if (w <= 350) return 6000;
+      if (w <= 430) return 7000;
+      return 7800;
     }
-    if (w < 1050) return 10800;
-    if (w < 1300) return 11800;
-    return 12800;
+    if (w < 1050) return 11800;
+    if (w < 1300) return 12800;
+    return 13800;
   }
 
   function computeLayout() {
@@ -2970,7 +2971,7 @@
     builtCount: 0,
 
     ensure() {
-      const needed = S.isMobile ? 7600 : 13000;
+      const needed = S.isMobile ? 8800 : 14400;
       if (this.points.length >= needed) return;
       this.build(needed);
     },
@@ -2978,44 +2979,56 @@
     build(count) {
       const rng = mulberry32(0xA0D1A5);
       const points = [];
-      const armCount = 9;
+      const armCount = 11;
+      const tierCount = 14;
       for (let i = 0; i < count; i++) {
-        const isRib = i % 15 === 0;
+        const structured = rng() < 0.56;
         let y;
-        if (isRib) {
-          const tier = Math.floor(rng() * 22);
-          y = (tier + 0.22 + rng() * 0.58) / 22;
+        let theta;
+        let radius;
+        let tip = false;
+
+        if (structured) {
+          const tier = Math.floor(rng() * tierCount);
+          const tierY = (tier + 0.16 + rng() * 0.68) / tierCount;
+          const arm = Math.floor(rng() * armCount);
+          theta = (arm / armCount) * TAU + (rng() - 0.5) * 0.22 + tierY * 0.19;
+
+          /* A branch runs from the inner trunk toward a soft, drooping tip. */
+          const span = Math.pow(rng(), 0.42);
+          const reach = 0.57 + rng() * 0.47;
+          const droop = 0.014 * Math.pow(span, 1.8);
+          y = clamp(0.022 + tierY * 0.955 + droop + (rng() - 0.5) * 0.006, 0.01, 0.985);
+          const cone = Math.pow(y, 0.955);
+          radius = cone * Math.min(1.1, 0.13 + 0.91 * span * reach);
+          tip = span > 0.72 && radius > cone * 0.8;
         } else {
           y = Math.pow(rng(), 0.89);
+          y = clamp(0.022 + y * 0.955, 0.01, 0.985);
+          if (rng() < 0.4) {
+            const arm = Math.floor(rng() * armCount);
+            theta = (arm / armCount) * TAU + (rng() - 0.5) * 0.6 + y * 0.25;
+          } else {
+            theta = rng() * TAU;
+          }
+          const cone = Math.pow(y, 0.955);
+          const shell = rng();
+          if (shell < 0.8) {
+            radius = cone * (0.84 + rng() * 0.18);
+          } else {
+            radius = cone * (0.24 + rng() * 0.55);
+          }
+          if (rng() < 0.04) radius *= 1.02 + rng() * 0.06;
         }
-        y = clamp(0.022 + y * 0.955, 0.01, 0.985);
 
-        let theta;
-        if (isRib || rng() < 0.44) {
-          const arm = Math.floor(rng() * armCount);
-          theta = (arm / armCount) * TAU + (rng() - 0.5) * (isRib ? 0.28 : 0.56) + y * 0.25;
-        } else {
-          theta = rng() * TAU;
-        }
-
-        const cone = Math.pow(y, 0.955);
-        const tierWave = 0.982 + 0.026 * Math.sin(y * 44 + 1.3);
-        let radius;
-        const shell = rng();
-        if (shell < 0.75) {
-          radius = cone * tierWave * (0.855 + rng() * 0.155);
-        } else {
-          radius = cone * tierWave * (0.26 + rng() * 0.57);
-        }
-        if (isRib) radius = cone * tierWave * (0.9 + rng() * 0.12);
-        if (rng() < 0.038) radius *= 1.02 + rng() * 0.065;
-        radius = Math.min(1.09, radius);
-
+        radius = Math.min(1.1, radius);
         const bigChance = rng();
-        let size = 0.62 + Math.pow(rng(), 2.7) * 2.7;
-        if (bigChance > 0.972) size += 1.0 + rng() * 1.9;
-        if (isRib) size += 0.32;
-        const hasSpark = bigChance < 0.019;
+        let size = 0.66 + Math.pow(rng(), 2.7) * 2.7;
+        if (tip) size *= 1.14;
+        if (bigChance > 0.973) size += 0.9 + rng() * 1.6;
+        const hasSpark = (tip && rng() < 0.055) || (!structured && rng() < 0.012);
+        let color = pickTreeColor(rng);
+        if (tip && rng() < 0.075) color = rng() < 0.7 ? 'gold' : 'jade';
 
         points.push({
           y,
@@ -3024,15 +3037,16 @@
           sinT: Math.sin(theta),
           rad: radius,
           size,
-          color: pickTreeColor(rng),
-          alpha: 0.3 + rng() * 0.59 + (isRib ? 0.08 : 0),
+          color,
+          alpha: 0.32 + rng() * 0.58 + (tip ? 0.07 : 0),
           phase: rng() * TAU,
-          twinkle: 0.4 + rng() * 1.85,
+          twinkle: 0.35 + rng() * 1.75 + (tip ? 0.08 : 0),
           reveal: clamp(y * 0.86 + rng() * 0.05, 0.012, 0.90),
           spark: hasSpark,
+          tip,
           swirlPhase: rng() * TAU,
-          settleX: (rng() - 0.5) * 9,
-          settle: 3 + rng() * 11
+          settleX: (rng() - 0.5) * 8,
+          settle: 3 + rng() * 10
         });
       }
       this.points = points;
@@ -3069,19 +3083,29 @@
       const rng = mulberry32(0xDEC25);
       const palette = ['ruby', 'gold', 'jade'];
       const weights = [0.37, 0.43, 0.20];
+      const starTones = ['gold', 'frost', 'jade'];
       const ornaments = [];
-      for (let i = 0; i < 14; i++) {
-        const r = rng();
-        let color = palette[0];
-        if (r > weights[0] && r <= weights[0] + weights[1]) color = palette[1];
-        if (r > weights[0] + weights[1]) color = palette[2];
-        const y = 0.15 + i * 0.0575 + (rng() - 0.5) * 0.024;
+      let stars = 0;
+      for (let i = 0; i < 16; i++) {
+        const isStar = i === 3 || i === 8 || i === 12;
+        let color;
+        if (isStar) {
+          color = starTones[stars % starTones.length];
+          stars += 1;
+        } else {
+          const r = rng();
+          color = palette[0];
+          if (r > weights[0] && r <= weights[0] + weights[1]) color = palette[1];
+          if (r > weights[0] + weights[1]) color = palette[2];
+        }
+        const y = 0.135 + i * 0.75 / 15 + (rng() - 0.5) * 0.024;
         const theta = rng() * TAU;
         ornaments.push({
           y,
           theta,
           color,
-          size: 19 + rng() * 9.5,
+          type: isStar ? 'star' : 'ball',
+          size: isStar ? 23 + rng() * 7 : 19 + rng() * 9.5,
           phase: rng() * TAU,
           sway: 0.6 + rng() * 0.7,
           revealIndex: i
@@ -3145,6 +3169,14 @@
       L.baseR * 2.4,
       L.treeH * 0.56
     );
+    ctx.globalAlpha = 0.105 * introEase * boosted;
+    ctx.drawImage(
+      Assets.auraTeal,
+      L.cx + S.viewX - L.baseR * 0.56,
+      L.topY + S.viewY + L.treeH * 0.16,
+      L.baseR * 1.12,
+      L.treeH * 0.7
+    );
     ctx.globalAlpha = (0.17 + S.treeBoost * 0.13) * introEase;
     ctx.drawImage(
       Assets.auraGold,
@@ -3153,6 +3185,45 @@
       L.baseR * 2.6,
       L.baseR * 0.95
     );
+    ctx.globalAlpha = 0.14 * introEase * boosted;
+    ctx.drawImage(
+      Assets.auraTeal,
+      L.cx + S.viewX - L.baseR * 2.0,
+      L.baseY + S.viewY - L.baseR * 0.18,
+      L.baseR * 4.0,
+      L.baseR * 0.5
+    );
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawIceGlisten(ctx) {
+    if (!S.ready) return;
+    const reveal = S.reduced ? 1 : smoothstep(1.55, 2.9, S.clock);
+    if (reveal < 0.01) return;
+    const cx = L.cx + S.viewX;
+    const base = L.baseY + S.viewY;
+    const colors = [
+      'rgba(193,235,237,',
+      'rgba(240,213,164,',
+      'rgba(224,154,151,',
+      'rgba(148,218,197,'
+    ];
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 16; i++) {
+      const x = cx + Math.sin(i * 4.31 + 1.2) * L.baseR * 1.26;
+      const y = base + 16 + ((i * 37) % 100) / 100 * L.baseR * 0.58;
+      const flicker = 0.5 + 0.5 * Math.sin(S.clock * 0.48 + i * 1.73);
+      const width = 7 + ((i * 13) % 28);
+      ctx.globalAlpha = reveal * (0.018 + flicker * 0.052);
+      ctx.fillStyle = colors[i % colors.length] + '0.9)';
+      ctx.fillRect(x - width * 0.5, y, width, 0.85);
+      if (i % 4 === 0) {
+        ctx.globalAlpha = reveal * (0.035 + flicker * 0.06);
+        ctx.drawImage(Assets.dots.frost, x - 2, y - 2, 4, 4);
+      }
+    }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -3382,6 +3453,18 @@
           ctx.drawImage(Assets.auraGold, p.x - 24, p.y - 24, 48, 48);
         }
       }
+
+      /* The garland keeps its own small constellation of glints. */
+      for (let k = 0; k < 9; k++) {
+        const s = (k * 0.113 + 0.07) % 1;
+        const twinkle = Math.sin(S.clock * 1.35 + k * 2.17);
+        if (twinkle < 0.28) continue;
+        const idx = clamp(Math.floor(s * (Tree.garland.length - 1)), 0, Tree.garland.length - 1);
+        const p = projectGarlandPoint(Tree.garland[idx]);
+        const size = 6 + twinkle * 5;
+        ctx.globalAlpha = (0.15 + twinkle * 0.3) * (p.z > 0 ? 1 : 0.2);
+        ctx.drawImage(k % 4 === 0 ? Assets.sparks.gold : Assets.sparks.frost, p.x - size, p.y - size, size * 2, size * 2);
+      }
     }
 
     ctx.globalAlpha = 1;
@@ -3412,7 +3495,7 @@
       const scale = o.size * clamp(L.treeH / 540, 0.8, 1.08) * (0.85 + 0.2 * (sinA + 1) * 0.5);
       const ball = Assets.balls[o.color];
       const alpha = reveal * depthAlpha * (frontPass ? 1 : 0.72);
-      if (!ball) continue;
+      if (!ball && o.type !== 'star') continue;
 
       const stringTop = sy - scale * 0.25 - 13;
       ctx.globalAlpha = alpha * 0.42;
@@ -3434,8 +3517,26 @@
         }
       }
 
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(ball, sx - scale * 0.5, sy - scale * 0.5, scale, scale);
+      if (o.type === 'star') {
+        const tone = o.color === 'jade' ? 'jade' : o.color === 'frost' ? 'frost' : 'gold';
+        const spark = Assets.sparks[tone] || Assets.sparks.gold;
+        const starSize = scale * 1.0;
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * 0.92;
+        ctx.drawImage(spark, sx - starSize * 0.5, sy - starSize * 0.5, starSize, starSize);
+        ctx.globalAlpha = alpha * 0.66;
+        ctx.drawImage(Assets.dots.frost, sx - 2, sy - 2, 4, 4);
+        ctx.globalAlpha = alpha * 0.24;
+        ctx.strokeStyle = 'rgba(244,228,196,.82)';
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.arc(sx, sy, scale * 0.4, 0, TAU);
+        ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over';
+      } else {
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(ball, sx - scale * 0.5, sy - scale * 0.5, scale, scale);
+      }
 
       if (frontPass && o.y < 0.58 && reveal > 0.8) {
         const glint = 2.5 + 1.8 * Math.sin(S.clock * 0.9 + o.phase);
@@ -4073,6 +4174,7 @@
     drawTreeParticles(sceneCtx);
     drawGarland(sceneCtx, grow);
     drawOrnaments(sceneCtx, true);
+    drawIceGlisten(sceneCtx);
     drawTreeField(sceneCtx);
     drawTreeMotes(sceneCtx);
     drawStar(sceneCtx);
@@ -5527,6 +5629,30 @@
     if (!S.introDone && S.clock >= INTRO.treeEnd) S.introDone = true;
     if (!S.ready && S.clock >= INTRO.uiStart) markReady();
 
+    if (!S.reduced && !S.finaleBurstDone && S.clock >= INTRO.finaleStart + 0.2) {
+      S.finaleBurstDone = true;
+      S.starFlare = Math.max(S.starFlare, 0.82);
+      S.treeBoost = Math.max(S.treeBoost, 0.46);
+      const burstX = L.cx + S.viewX;
+      const burstY = L.starY + S.viewY;
+      const tones = ['frost', 'gold', 'ice', 'frost', 'gold', 'jade'];
+      for (let i = 0; i < 38; i++) {
+        const angle = i / 38 * TAU + (Math.random() - 0.5) * 0.08;
+        const speed = 62 + Math.pow(Math.random(), 1.5) * 205;
+        S.burstParticles.push({
+          x: burstX + Math.cos(angle) * 7,
+          y: burstY + Math.sin(angle) * 7,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed * 0.72 - 5,
+          age: 0,
+          life: 1.0 + Math.random() * 1.25,
+          size: 0.85 + Math.pow(Math.random(), 2) * 2.8,
+          color: tones[i % tones.length],
+          spark: Math.random() < 0.22
+        });
+      }
+    }
+
     S.pointer.x = damp(S.pointer.x, S.pointer.targetX, 2.1, dt);
     S.pointer.y = damp(S.pointer.y, S.pointer.targetY, 2.1, dt);
     updateTreeInteraction(dt);
@@ -5570,6 +5696,7 @@
     stopLoop();
     S.clock = Math.max(S.clock, INTRO.treeEnd + 0.25);
     S.introDone = true;
+    S.finaleBurstDone = true;
     markReady();
     Background.update(S.clock, true);
     renderScene();
@@ -6027,6 +6154,7 @@
     if (S.reduced) {
       S.clock = INTRO.treeEnd + 0.25;
       S.introDone = true;
+      S.finaleBurstDone = true;
       S.snowAmount = 0;
       markReady();
       renderScene();
