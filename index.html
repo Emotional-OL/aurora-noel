@@ -1793,9 +1793,9 @@
   }));
 
   const INTRO_COMETS = [
-    { delay: 0.68, duration: 1.05, x0: 0.94, y0: 0.08, dx: -0.62, dy: 0.17, length: 0.18, width: 1.2 },
-    { delay: 1.72, duration: 0.92, x0: 0.17, y0: 0.07, dx: 0.58, dy: 0.2, length: 0.15, width: 0.95 },
-    { delay: 2.42, duration: 1.0, x0: 0.82, y0: 0.06, dx: -0.5, dy: 0.23, length: 0.13, width: 0.8 }
+    { delay: 1.12, duration: 1.05, x0: 0.94, y0: 0.08, dx: -0.62, dy: 0.17, length: 0.18, width: 1.2 },
+    { delay: 1.78, duration: 0.92, x0: 0.17, y0: 0.07, dx: 0.58, dy: 0.2, length: 0.15, width: 0.95 },
+    { delay: 2.5, duration: 1.0, x0: 0.82, y0: 0.06, dx: -0.5, dy: 0.23, length: 0.13, width: 0.8 }
   ];
 
   const dom = {
@@ -1952,16 +1952,16 @@
   function chooseDpr(w, h, mobile) {
     const native = window.devicePixelRatio || 1;
     if (mobile) {
-      return Math.max(1, Math.min(native, 1.7, Math.sqrt(1250000 / Math.max(1, w * h))));
+      return Math.max(1, Math.min(native, 1.6, Math.sqrt(1050000 / Math.max(1, w * h))));
     }
     return Math.max(1, Math.min(native, 1.8, Math.sqrt(3400000 / Math.max(1, w * h))));
   }
 
   function particleTarget(w, mobile) {
     if (mobile) {
-      if (w <= 350) return 6000;
-      if (w <= 430) return 7000;
-      return 7800;
+      if (w <= 350) return 5600;
+      if (w <= 430) return 6200;
+      return 7000;
     }
     if (w < 1050) return 11800;
     if (w < 1300) return 12800;
@@ -2971,7 +2971,7 @@
     builtCount: 0,
 
     ensure() {
-      const needed = S.isMobile ? 8800 : 14400;
+      const needed = S.isMobile ? 8000 : 14400;
       if (this.points.length >= needed) return;
       this.build(needed);
     },
@@ -3053,6 +3053,7 @@
       this.builtCount = count;
       this.buildOrnaments();
       this.buildGarland();
+      this.buildDecorations();
       S.renderParticles = Math.min(S.targetParticles || count, count);
     },
 
@@ -3077,6 +3078,23 @@
         });
       }
       this.garland = points;
+
+      const gold = [];
+      const goldCount = 190;
+      for (let i = 0; i <= goldCount; i++) {
+        const s = i / goldCount;
+        const y = 0.085 + s * 0.865;
+        const theta = 2.15 - s * TAU * 2.72 + Math.sin(s * 8.1 + 0.6) * 0.08;
+        gold.push({
+          y,
+          theta,
+          cosT: Math.cos(theta),
+          sinT: Math.sin(theta),
+          rad: Math.pow(y, 0.955) * 1.012,
+          s
+        });
+      }
+      this.goldGarland = gold;
     },
 
     buildOrnaments() {
@@ -3112,6 +3130,86 @@
         });
       }
       this.ornaments = ornaments;
+    },
+
+    buildDecorations() {
+      const rng = mulberry32(0xA17F0E);
+      const lights = [];
+      const lightCount = S.isMobile ? 58 : 84;
+      for (let i = 0; i < lightCount; i++) {
+        const y = clamp(0.1 + Math.pow(rng(), 0.9) * 0.82, 0.09, 0.94);
+        const theta = rng() * TAU;
+        const cone = Math.pow(y, 0.955);
+        const toneRoll = rng();
+        lights.push({
+          y,
+          theta,
+          cosT: Math.cos(theta),
+          sinT: Math.sin(theta),
+          rad: cone * (0.5 + rng() * 0.49),
+          size: 1.3 + Math.pow(rng(), 2.1) * 2.8,
+          phase: rng() * TAU,
+          speed: 0.6 + rng() * 1.15,
+          tone: toneRoll < 0.72 ? 'gold' : toneRoll < 0.88 ? 'frost' : 'jade',
+          spark: rng() < 0.2,
+          halo: rng() < 0.28
+        });
+      }
+      this.fairyLights = lights;
+
+      const drops = [];
+      const dropCount = S.isMobile ? 7 : 10;
+      for (let i = 0; i < dropCount; i++) {
+        const y = 0.19 + rng() * 0.62;
+        const theta = rng() * TAU;
+        const cone = Math.pow(y, 0.955);
+        drops.push({
+          y,
+          theta,
+          cosT: Math.cos(theta),
+          sinT: Math.sin(theta),
+          rad: cone * (0.86 + rng() * 0.1),
+          length: 20 + rng() * 27,
+          phase: rng() * TAU,
+          tone: i % 3 === 0 ? 'gold' : 'frost'
+        });
+      }
+      this.crystalDrops = drops;
+
+      const motes = [];
+      const moteCount = S.isMobile ? 12 : 20;
+      for (let i = 0; i < moteCount; i++) {
+        motes.push({
+          phase: rng(),
+          speed: 0.012 + rng() * 0.018,
+          radius: 0.28 + rng() * 0.7,
+          drift: 0.45 + rng() * 0.9,
+          size: 0.85 + Math.pow(rng(), 2) * 1.9,
+          tone: rng() < 0.78 ? 'gold' : 'frost'
+        });
+      }
+      this.ambientMotes = motes;
+
+      const tipStars = [];
+      const tipCount = S.isMobile ? 9 : 14;
+      for (let i = 0; i < tipCount; i++) {
+        const y = 0.14 + Math.pow(rng(), 0.82) * 0.73;
+        const theta = rng() * TAU;
+        const cone = Math.pow(y, 0.955);
+        const toneRoll = rng();
+        tipStars.push({
+          y,
+          theta,
+          cosT: Math.cos(theta),
+          sinT: Math.sin(theta),
+          rad: cone * (0.93 + rng() * 0.1),
+          size: 7.5 + rng() * 7,
+          phase: rng() * TAU,
+          speed: 0.35 + rng() * 0.65,
+          tone: toneRoll < 0.6 ? 'frost' : toneRoll < 0.88 ? 'gold' : 'jade'
+        });
+      }
+      this.tipStars = tipStars;
     }
   };
 
@@ -3239,7 +3337,7 @@
     const topY = L.topY + S.viewY;
     const cx = L.cx + S.viewX;
     const sizeScale = clamp(treeH / 510, 0.84, 1.12);
-    const intensity = S.isMobile ? 1.2 : 1.08;
+    const intensity = S.isMobile ? 1.24 : 1.08;
     const breath = S.reduced ? 1 : 0.948 + 0.052 * Math.sin(S.clock * 0.58);
     const boost = 1 + S.treeBoost * 0.55;
     const count = Math.min(S.renderParticles || Tree.points.length, Tree.points.length);
@@ -3293,7 +3391,7 @@
       const depthAlpha = 0.47 + 0.53 * ((depth + 1) * 0.5);
       let alpha = p.alpha * depthAlpha * throb * breath * boost * revealSettle * intensity;
       if (introActive && reveal < 0.97) alpha *= 1 + (1 - reveal) * 0.54;
-      let size = p.size * sizeScale * (0.82 + 0.27 * ((depth + 1) * 0.5));
+      let size = p.size * sizeScale * (0.82 + 0.27 * ((depth + 1) * 0.5)) * (S.isMobile ? 1.06 : 1);
 
       if (fieldActive) {
         const fdx = sx - field.x;
@@ -3347,6 +3445,165 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
+  function drawFairyLights(ctx) {
+    if (!Tree.fairyLights || !Tree.fairyLights.length) return;
+    const grow = introGrow();
+    const introActive = !S.introDone && S.clock < INTRO.treeEnd + 0.2;
+    const cosR = Math.cos(S.rotation);
+    const sinR = Math.sin(S.rotation);
+    const cx = L.cx + S.viewX;
+    const topY = L.topY + S.viewY;
+    const treeH = L.treeH;
+    const sizeScale = clamp(treeH / 510, 0.84, 1.12) * (S.isMobile ? 1.12 : 1);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < Tree.fairyLights.length; i++) {
+      const light = Tree.fairyLights[i];
+      const cosA = light.cosT * cosR - light.sinT * sinR;
+      const sinA = light.sinT * cosR + light.cosT * sinR;
+      const radius = light.rad * L.baseR;
+      const perspective = 1 + sinA * light.rad * 0.1;
+      const sx = cx + cosA * radius * perspective;
+      const sy = topY + light.y * treeH + sinA * radius * 0.072;
+      const depthAlpha = 0.38 + 0.62 * ((sinA + 1) * 0.5);
+      let reveal = 1;
+      if (introActive) {
+        reveal = smoothstep(light.y * 0.88, light.y * 0.88 + 0.09, grow);
+        if (reveal < 0.012) continue;
+      }
+      const twinkle = 0.5 + 0.5 * Math.sin(S.clock * light.speed + light.phase);
+      const alpha = reveal * depthAlpha * (0.3 + twinkle * 0.62);
+      if (alpha < 0.016) continue;
+      const size = light.size * sizeScale * (0.86 + depthAlpha * 0.38);
+      if (light.halo && twinkle > 0.42) {
+        const halo = size * (7.5 + twinkle * 2.5);
+        ctx.globalAlpha = Math.min(0.16, alpha * 0.18);
+        ctx.drawImage(Assets.auraGold, sx - halo * 0.5, sy - halo * 0.5, halo, halo);
+      }
+      ctx.globalAlpha = Math.min(0.94, alpha);
+      ctx.drawImage(Assets.dots[light.tone], sx - size * 2, sy - size * 2, size * 4, size * 4);
+      if (light.spark && twinkle > 0.52) {
+        const sparkSize = size * 4.8 + 2;
+        ctx.globalAlpha = Math.min(0.54, alpha * 0.68);
+        ctx.drawImage(Assets.sparks[light.tone], sx - sparkSize * 0.5, sy - sparkSize * 0.5, sparkSize, sparkSize);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawTipStars(ctx) {
+    if (!Tree.tipStars || !Tree.tipStars.length) return;
+    const grow = introGrow();
+    const introActive = !S.introDone && S.clock < INTRO.treeEnd + 0.2;
+    const cosR = Math.cos(S.rotation);
+    const sinR = Math.sin(S.rotation);
+    const cx = L.cx + S.viewX;
+    const topY = L.topY + S.viewY;
+    const treeH = L.treeH;
+    const sizeScale = clamp(treeH / 540, 0.82, 1.12) * (S.isMobile ? 1.1 : 1);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < Tree.tipStars.length; i++) {
+      const star = Tree.tipStars[i];
+      const cosA = star.cosT * cosR - star.sinT * sinR;
+      const sinA = star.sinT * cosR + star.cosT * sinR;
+      const radius = star.rad * L.baseR;
+      const perspective = 1 + sinA * star.rad * 0.1;
+      const sx = cx + cosA * radius * perspective;
+      const sy = topY + star.y * treeH + sinA * radius * 0.072;
+      const depthAlpha = 0.3 + 0.7 * ((sinA + 1) * 0.5);
+      let reveal = 1;
+      if (introActive) {
+        reveal = smoothstep(star.y * 0.9, star.y * 0.9 + 0.08, grow);
+        if (reveal < 0.012) continue;
+      }
+      const twinkle = 0.5 + 0.5 * Math.sin(S.clock * star.speed + star.phase);
+      const alpha = reveal * depthAlpha * (0.3 + twinkle * 0.46);
+      if (alpha < 0.014) continue;
+      const size = star.size * sizeScale * (0.82 + depthAlpha * 0.3);
+      ctx.globalAlpha = Math.min(0.72, alpha);
+      ctx.drawImage(Assets.sparks[star.tone], sx - size * 0.5, sy - size * 0.5, size, size);
+      ctx.globalAlpha = Math.min(0.9, alpha * 1.1);
+      ctx.drawImage(Assets.dots[star.tone], sx - 2.4, sy - 2.4, 4.8, 4.8);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawCrystalDrops(ctx) {
+    if (!Tree.crystalDrops || !Tree.crystalDrops.length) return;
+    const cosR = Math.cos(S.rotation);
+    const sinR = Math.sin(S.rotation);
+    const cx = L.cx + S.viewX;
+    const topY = L.topY + S.viewY;
+    const treeH = L.treeH;
+    const sizeScale = clamp(treeH / 540, 0.8, 1.1);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < Tree.crystalDrops.length; i++) {
+      const drop = Tree.crystalDrops[i];
+      const reveal = S.reduced ? 1 : smoothstep(2.58 + i * 0.045, 3.08 + i * 0.045, S.clock);
+      if (reveal < 0.01) continue;
+      const cosA = drop.cosT * cosR - drop.sinT * sinR;
+      const sinA = drop.sinT * cosR + drop.cosT * sinR;
+      const radius = drop.rad * L.baseR;
+      const perspective = 1 + sinA * drop.rad * 0.1;
+      const sx = cx + cosA * radius * perspective;
+      const sy = topY + drop.y * treeH + sinA * radius * 0.072;
+      const depthAlpha = 0.42 + 0.58 * ((sinA + 1) * 0.5);
+      const swing = Math.sin(S.clock * 0.5 + drop.phase) * 2.1;
+      const length = drop.length * sizeScale * (0.82 + depthAlpha * 0.28);
+      const alpha = reveal * depthAlpha;
+      ctx.globalAlpha = alpha * 0.36;
+      ctx.strokeStyle = 'rgba(218,241,242,.95)';
+      ctx.lineWidth = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + swing * 0.35, sy + length * 0.55, sx + swing, sy + length);
+      ctx.stroke();
+      ctx.globalAlpha = alpha * 0.75;
+      ctx.drawImage(Assets.dots.gold, sx - 2.2, sy - 2.2, 4.4, 4.4);
+      for (let k = 1; k <= 3; k++) {
+        const t = k / 3;
+        const px = sx + swing * t * t;
+        const py = sy + length * t;
+        const bead = (k === 3 ? 4.3 : 1.9 + k * 0.42) * sizeScale;
+        ctx.globalAlpha = alpha * (k === 3 ? 0.82 : 0.38 + k * 0.09);
+        ctx.drawImage(
+          drop.tone === 'gold' ? Assets.dots.gold : Assets.dots.frost,
+          px - bead * 1.7, py - bead * 1.7, bead * 3.4, bead * 3.4
+        );
+      }
+      const tipGlow = 13 + Math.sin(S.clock * 1.15 + drop.phase) * 3;
+      ctx.globalAlpha = alpha * 0.36;
+      ctx.drawImage(Assets.sparks[drop.tone], sx + swing - tipGlow * 0.5, sy + length - tipGlow * 0.5, tipGlow, tipGlow);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawAmbientSparkles(ctx) {
+    if (!Tree.ambientMotes || !Tree.ambientMotes.length) return;
+    const fade = S.reduced ? 1 : smoothstep(1.15, 2.25, S.clock);
+    if (fade < 0.01) return;
+    const cx = L.cx + S.viewX;
+    const topY = L.topY + S.viewY;
+    const baseR = L.baseR;
+    const treeH = L.treeH;
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < Tree.ambientMotes.length; i++) {
+      const mote = Tree.ambientMotes[i];
+      const travel = (mote.phase + S.clock * mote.speed) % 1;
+      const alpha = Math.sin(travel * Math.PI) * 0.4 * fade;
+      if (alpha < 0.012) continue;
+      const x = cx + Math.sin(S.clock * 0.28 + mote.drift * 2.3 + travel * 5.1) * baseR * mote.radius;
+      const y = topY + treeH * (1.02 - travel * 0.98);
+      const size = mote.size * (0.8 + 0.4 * Math.sin(S.clock * 0.6 + mote.phase * 7));
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(Assets.dots[mote.tone], x - size * 2, y - size * 2, size * 4, size * 4);
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   function drawGarland(ctx, grow) {
     if (!Tree.garland.length) return;
     const introActive = !S.introDone && S.clock < INTRO.treeEnd + 0.2;
@@ -3355,6 +3612,24 @@
     const front = new Path2D();
     const positions = [];
     let lastVisible = null;
+
+    const goldBack = new Path2D();
+    const goldFront = new Path2D();
+    const goldPositions = [];
+    if (Tree.goldGarland && Tree.goldGarland.length) {
+      for (let i = 0; i < Tree.goldGarland.length; i++) {
+        const p = Tree.goldGarland[i];
+        if (p.s > maxS) break;
+        const projected = projectGarlandPoint(p);
+        goldPositions.push(projected);
+        if (i > 0 && goldPositions.length > 1) {
+          const prev = goldPositions[goldPositions.length - 2];
+          const path = (prev.z + projected.z) > 0 ? goldFront : goldBack;
+          path.moveTo(prev.x, prev.y);
+          path.lineTo(projected.x, projected.y);
+        }
+      }
+    }
 
     for (let i = 0; i < Tree.garland.length; i++) {
       const p = Tree.garland[i];
@@ -3375,6 +3650,32 @@
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+
+    ctx.globalAlpha = 0.1;
+    ctx.strokeStyle = 'rgba(231,196,138,.7)';
+    ctx.lineWidth = 4.4;
+    ctx.stroke(goldBack);
+    ctx.globalAlpha = 0.3;
+    ctx.strokeStyle = 'rgba(240,211,158,.85)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke(goldBack);
+
+    ctx.globalAlpha = 0.12;
+    ctx.strokeStyle = 'rgba(238,203,145,.75)';
+    ctx.lineWidth = 5.2;
+    ctx.stroke(goldFront);
+    ctx.globalAlpha = 0.38;
+    ctx.strokeStyle = 'rgba(250,226,178,.9)';
+    ctx.lineWidth = 0.85;
+    ctx.stroke(goldFront);
+
+    for (let i = 0; i < goldPositions.length; i += 17) {
+      const p = goldPositions[i];
+      const frontSide = p.z > 0;
+      const beadSize = (frontSide ? 1.8 : 1.0) * (S.isMobile ? 1.12 : 1);
+      ctx.globalAlpha = frontSide ? 0.42 : 0.14;
+      ctx.drawImage(Assets.dots.gold, p.x - beadSize * 2, p.y - beadSize * 2, beadSize * 4, beadSize * 4);
+    }
 
     ctx.globalAlpha = 0.18;
     ctx.strokeStyle = 'rgba(100,177,207,.5)';
@@ -3753,6 +4054,33 @@
     }
   }
 
+  function drawSkyShimmer(ctx) {
+    if (S.reduced || !Assets.cloudTeal) return;
+    const t = S.clock;
+    const drift = Math.sin(t * 0.042) * L.w * 0.02;
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (S.isMobile ? 0.026 : 0.034) + 0.011 * Math.sin(t * 0.19);
+    ctx.drawImage(
+      Assets.cloudTeal,
+      -L.w * 0.16 + drift,
+      -L.h * 0.09,
+      L.w * 0.92,
+      L.h * 0.36
+    );
+    if (!S.isMobile) {
+      ctx.globalAlpha = 0.022 + 0.008 * Math.sin(t * 0.15 + 2.1);
+      ctx.drawImage(
+        Assets.cloudViolet,
+        L.w * 0.18 - drift * 0.7,
+        -L.h * 0.08,
+        L.w * 0.86,
+        L.h * 0.34
+      );
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
   function drawMeteors(ctx) {
     if (!S.meteors.length) return;
     ctx.globalCompositeOperation = 'lighter';
@@ -3940,6 +4268,38 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    /* A single falling star crosses the sky and disappears into the tree star. */
+    const fall = clamp((t - 0.02) / 0.96, 0, 1);
+    if (fall > 0 && fall < 1) {
+      const eased = Math.pow(fall, 1.45);
+      const startX = cx - L.baseR * 1.52;
+      const startY = -L.h * 0.06;
+      const x = lerp(startX, cx, eased);
+      const y = lerp(startY, cy, eased);
+      const angle = Math.atan2(cy - startY, cx - startX);
+      const fade = 0.34 + Math.sin(fall * Math.PI) * 0.46;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.globalAlpha = fade;
+      ctx.drawImage(Assets.meteor, -L.baseR * 1.45, -10, L.baseR * 1.45, 20);
+      ctx.globalAlpha = Math.min(0.98, fade * 1.45);
+      ctx.drawImage(Assets.dots.frost, -5, -5, 10, 10);
+      ctx.globalAlpha = fade * 0.64;
+      ctx.drawImage(Assets.sparks.frost, -21, -21, 42, 42);
+      ctx.restore();
+    }
+
+    const impact = clamp((t - 0.96) / 0.7, 0, 1);
+    if (t >= 0.96 && impact < 1) {
+      ctx.globalAlpha = Math.pow(1 - impact, 2) * 0.26;
+      ctx.strokeStyle = 'rgba(255,247,225,.95)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.arc(cx, cy, L.starSize * 0.08 + easeOutCubic(impact) * L.baseR * 1.15, 0, TAU);
+      ctx.stroke();
+    }
+
     const brokenRing = (radius, alpha, width, rotation, segments) => {
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = 'rgba(246,232,202,.95)';
@@ -4074,6 +4434,35 @@
       );
     }
 
+    const crown = clamp((t - (INTRO.finaleStart + 0.12)) / 0.72, 0, 1);
+    if (crown > 0 && crown < 1) {
+      const power = Math.sin(crown * Math.PI);
+      ctx.globalAlpha = 1;
+      const beam = ctx.createLinearGradient(0, 0, 0, cy);
+      beam.addColorStop(0, 'rgba(255,245,220,0)');
+      beam.addColorStop(0.48, 'rgba(255,245,220,' + (0.05 * power) + ')');
+      beam.addColorStop(0.86, 'rgba(255,247,227,' + (0.21 * power) + ')');
+      beam.addColorStop(1, 'rgba(255,247,227,0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(cx - 2.8, cy);
+      ctx.lineTo(cx + 2.8, cy);
+      ctx.lineTo(cx + L.baseR * 0.68, 0);
+      ctx.lineTo(cx - L.baseR * 0.68, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      const core = ctx.createLinearGradient(0, 0, 0, cy);
+      core.addColorStop(0, 'rgba(255,249,234,0)');
+      core.addColorStop(0.56, 'rgba(255,249,234,' + (0.055 * power) + ')');
+      core.addColorStop(1, 'rgba(255,251,240,' + (0.29 * power) + ')');
+      ctx.fillStyle = core;
+      ctx.fillRect(cx - 1.35, 0, 2.7, cy);
+
+      ctx.globalAlpha = power * 0.28;
+      ctx.drawImage(Assets.auraGold, cx - L.baseR * 0.9, cy - L.baseR * 0.45, L.baseR * 1.8, L.baseR * 1.1);
+    }
+
     const peak = Math.exp(-Math.pow((t - 3.04) / 0.13, 2));
     if (peak > 0.01) {
       ctx.globalAlpha = peak * 0.16;
@@ -4167,13 +4556,18 @@
       );
     }
 
+    drawSkyShimmer(sceneCtx);
     drawMeteors(sceneCtx);
     drawTreeAura(sceneCtx, grow);
     drawOrnaments(sceneCtx, false);
     Snow.drawFar(sceneCtx);
     drawTreeParticles(sceneCtx);
+    drawFairyLights(sceneCtx);
     drawGarland(sceneCtx, grow);
     drawOrnaments(sceneCtx, true);
+    drawTipStars(sceneCtx);
+    drawCrystalDrops(sceneCtx);
+    drawAmbientSparkles(sceneCtx);
     drawIceGlisten(sceneCtx);
     drawTreeField(sceneCtx);
     drawTreeMotes(sceneCtx);
@@ -5224,6 +5618,8 @@
 
   function refreshParticleBudget() {
     Tree.ensure();
+    const expectedLights = S.isMobile ? 58 : 84;
+    if (Tree.fairyLights && Tree.fairyLights.length !== expectedLights) Tree.buildDecorations();
     const target = Math.min(S.targetParticles, Tree.points.length);
     if (S.quality === 'eco') S.renderParticles = Math.round(target * 0.46);
     else if (S.quality === 'lite') S.renderParticles = Math.round(target * 0.64);
@@ -6177,6 +6573,7 @@
           get stats() {
             return {
               version: '1.0.0',
+              clock: Math.round(S.clock * 100) / 100,
               introDone: S.introDone,
               particlesGenerated: Tree.points.length,
               particlesRendered: Math.min(S.renderParticles, Tree.points.length),
